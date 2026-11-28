@@ -1,0 +1,1320 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1C6044">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>AA</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Onest:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: one narrow ledger column (max 720px). Phones get a bottom tab bar with a poker-chip "new game" button; desktops get tabs in the header. */
+:root {
+  --bg: #F0F3EF;
+  --surface: #FFFFFF;
+  --surface-2: #E6EBE5;
+  --line: #D2DAD1;
+  --ink: #13201A;
+  --ink-2: #57665D;
+  --felt: #1C6044;
+  --felt-ink: #FFFFFF;
+  --felt-soft: #DBE9E0;
+  --chip-stripe: #F6F1E1;
+  --chip-body: #1C6044;
+  --chip-inner: #154D36;
+  --red: #B2322B;
+  --red-ink: #FFFFFF;
+  --red-soft: #F5E0DD;
+  --gold: #D6A82B;
+  --silver: #AAB3B8;
+  --bronze: #C9824F;
+  --on-medal: #1D1A10;
+  --toast-bg: #13201A;
+  --toast-ink: #F0F3EF;
+  --shadow: 0 1px 2px rgba(19, 32, 26, .06), 0 6px 18px rgba(19, 32, 26, .07);
+  --font-display: "Unbounded", "Arial Black", system-ui, sans-serif;
+  --font-body: "Onest", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-num: "JetBrains Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --radius: 14px;
+  --nav-h: 64px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0C1612;
+    --surface: #13211B;
+    --surface-2: #1A2B24;
+    --line: #263A31;
+    --ink: #E5EEE8;
+    --ink-2: #93A79B;
+    --felt: #3FAB79;
+    --felt-ink: #05130D;
+    --felt-soft: #163829;
+    --chip-stripe: #EEF4EF; --chip-body: #2B8A5E; --chip-inner: #21704B;
+    --red: #E2665D;
+    --red-ink: #1A0806;
+    --red-soft: #3A1E1B;
+    --gold: #E0B53F;
+    --silver: #B9C2C6;
+    --bronze: #D69261;
+    --on-medal: #15120A;
+    --toast-bg: #E5EEE8;
+    --toast-ink: #0C1612;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 22px rgba(0, 0, 0, .35);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0C1612;
+  --surface: #13211B;
+  --surface-2: #1A2B24;
+  --line: #263A31;
+  --ink: #E5EEE8;
+  --ink-2: #93A79B;
+  --felt: #3FAB79;
+  --felt-ink: #05130D;
+  --felt-soft: #163829;
+  --chip-stripe: #EEF4EF; --chip-body: #2B8A5E; --chip-inner: #21704B;
+  --red: #E2665D;
+  --red-ink: #1A0806;
+  --red-soft: #3A1E1B;
+  --gold: #E0B53F;
+  --silver: #B9C2C6;
+  --bronze: #D69261;
+  --on-medal: #15120A;
+  --toast-bg: #E5EEE8;
+  --toast-ink: #0C1612;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 22px rgba(0, 0, 0, .35);
+  color-scheme: dark;
+}
+
+/* touch-action: manipulation turns off double-tap zoom on phones; pinch zoom still works. */
+* { box-sizing: border-box; touch-action: manipulation; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 16px/1.45 var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  height: env(safe-area-inset-top, 0px);
+  z-index: 30;
+  background: var(--bg);
+}
+:focus-visible { outline: 2.5px solid var(--felt); outline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.num { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+body.is-readonly .writer { display: none !important; }
+
+.wrap {
+  max-width: 720px;
+  margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+/* ---------- poker chip mark ---------- */
+.chip { display: block; flex: none; width: 56px; height: 56px; overflow: visible; }
+.chip.sm { width: 30px; height: 30px; }
+.chip.lg { width: 60px; height: 60px; }
+.chip-fab {
+  position: relative;
+  display: grid; place-items: center;
+  width: 62px; height: 62px; border-radius: 50%;
+  box-shadow: 0 0 0 5px var(--surface), 0 8px 18px rgba(0, 0, 0, .22);
+  transition: transform .15s;
+}
+.chip-fab .chip { position: absolute; inset: 0; width: 62px; height: 62px; }
+.cur-chip { display: inline-block; width: 0.95em; height: 0.95em; vertical-align: -0.14em; }
+.chip-fab .plus { position: absolute; width: 24px; height: 24px; color: var(--chip-stripe); }
+
+/* ---------- header ---------- */
+.top {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 20;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+.top-inner { display: flex; align-items: center; gap: 12px; min-height: 58px; padding-block: 8px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; min-width: 0; }
+.brand-name { font-family: var(--font-display); font-weight: 700; font-size: 21px; letter-spacing: 0.02em; line-height: 1; white-space: nowrap; }
+.tabs { display: none; align-items: center; gap: 4px; }
+.tab { padding: 9px 14px; border-radius: 999px; color: var(--ink-2); text-decoration: none; font-weight: 600; font-size: 15px; }
+.tab:hover { color: var(--ink); }
+.tab[aria-current="page"] { background: var(--surface-2); color: var(--ink); }
+.tabs .btn { margin-left: 8px; }
+
+main { padding-block: 20px calc(var(--nav-h) + 48px + env(safe-area-inset-bottom, 0px)); }
+
+/* ---------- bottom tab bar (phones) ---------- */
+.tabbar {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  z-index: 20;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: max(8px, env(safe-area-inset-left, 0px));
+  padding-right: max(8px, env(safe-area-inset-right, 0px));
+}
+.tabbar-inner {
+  max-width: 480px;
+  height: var(--nav-h);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 88px 1fr;
+  align-items: center;
+}
+.tb {
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: 6px 0;
+  color: var(--ink-2);
+  text-decoration: none;
+  font-size: 12px; font-weight: 600;
+}
+.tb svg { width: 24px; height: 24px; }
+.tb[aria-current="page"] { color: var(--felt); }
+.chip-btn { justify-self: center; grid-column: 2; display: grid; place-items: center; margin-top: -30px; border-radius: 50%; text-decoration: none; }
+.chip-btn:active .chip-fab { transform: scale(.94); }
+.chip-btn[aria-current="page"] .chip-fab { box-shadow: 0 0 0 4px var(--surface), 0 0 0 6px var(--felt), 0 8px 18px rgba(0, 0, 0, .22); }
+.tb:first-child { grid-column: 1; }
+.tb:last-child { grid-column: 3; }
+
+@media (min-width: 760px) {
+  .tabs { display: flex; }
+  .tabbar { display: none; }
+  main { padding-block: 32px 56px; }
+  .view-title { font-size: 28px; }
+}
+
+/* ---------- shared bits ---------- */
+.view-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.view-title { font-family: var(--font-display); font-weight: 700; font-size: 24px; line-height: 1.15; letter-spacing: -0.02em; margin: 0; text-wrap: balance; }
+.summary { color: var(--ink-2); font-size: 14px; }
+.btn {
+  appearance: none;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 44px; padding: 0 16px;
+  border: 1px solid var(--line); border-radius: 12px;
+  background: var(--surface); color: var(--ink);
+  font: 600 15px/1 var(--font-body);
+  text-decoration: none; white-space: nowrap; cursor: pointer;
+}
+.btn svg { width: 18px; height: 18px; }
+.btn.primary { background: var(--felt); border-color: var(--felt); color: var(--felt-ink); }
+.btn.big { width: 100%; height: 56px; font-size: 17px; border-radius: 14px; }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--ink-2); }
+.btn.danger-text { color: var(--red); padding: 0 6px; }
+.btn.danger { background: var(--red); border-color: var(--red); color: var(--red-ink); }
+.btn:disabled { opacity: .5; cursor: progress; }
+.banner { padding: 11px 14px; border-radius: 12px; background: var(--red-soft); font-size: 14px; margin: 0 0 14px; }
+.banner.info { background: var(--felt-soft); }
+.list-head { display: flex; justify-content: space-between; gap: 12px; padding: 0 14px 8px; font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-2); }
+
+.place {
+  flex: none;
+  display: inline-grid; place-items: center;
+  width: 24px; height: 24px; border-radius: 50%;
+  font: 700 13px/1 var(--font-num);
+  color: var(--on-medal);
+}
+.place.sm { width: 18px; height: 18px; font-size: 11px; }
+.p1 { background: var(--gold); }
+.p2 { background: var(--silver); }
+.p3 { background: var(--bronze); }
+.nick { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.split { display: flex; gap: 3px; height: 10px; }
+.split span { display: block; height: 100%; border-radius: 3px; }
+.split .s1 { background: var(--gold); }
+.split .s2 { background: var(--silver); }
+.split .s3 { background: var(--bronze); }
+
+.empty {
+  display: grid; justify-items: start; gap: 10px;
+  padding: 24px 20px;
+  border: 1.5px dashed var(--line); border-radius: var(--radius);
+}
+.empty h2 { font-family: var(--font-display); font-weight: 500; font-size: 18px; margin: 4px 0 0; }
+.empty p { margin: 0; color: var(--ink-2); max-width: 46ch; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.skeleton { display: grid; gap: 10px; }
+.skeleton div { height: 76px; border-radius: var(--radius); background: var(--surface-2); animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .55; } }
+
+/* ---------- games list ---------- */
+.games { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.game { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.game.open { box-shadow: var(--shadow); }
+.game.fresh { animation: fresh 2.4s ease-out; }
+@keyframes fresh { 0% { box-shadow: 0 0 0 3px var(--felt); } 100% { box-shadow: var(--shadow); } }
+.game-head {
+  appearance: none; border: 0; background: transparent; color: inherit; font: inherit; text-align: left;
+  width: 100%;
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 6px 10px;
+  grid-template-areas: "stamp title prize chev" "stamp podium podium chev";
+  padding: 12px;
+  cursor: pointer;
+}
+.game-head:focus-visible { outline-offset: -3px; border-radius: var(--radius); }
+.stamp {
+  width: 48px; height: 52px; border-radius: 10px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: var(--felt-soft); color: var(--felt); line-height: 1;
+}
+.stamp-day { font-family: var(--font-display); font-weight: 700; font-size: 19px; }
+.stamp-mon { margin-top: 4px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; }
+.game-head .stamp { grid-area: stamp; }
+.game-title { grid-area: title; align-self: end; min-width: 0; font-family: var(--font-display); font-weight: 500; font-size: 15px; line-height: 1.2; }
+.game-prize { grid-area: prize; align-self: end; font-weight: 700; font-size: 15px; white-space: nowrap; }
+.podium { grid-area: podium; align-self: start; display: flex; flex-wrap: wrap; gap: 4px 12px; min-width: 0; color: var(--ink-2); font-size: 14px; }
+.pod { display: inline-flex; align-items: center; gap: 5px; min-width: 0; max-width: 100%; }
+.pod .nick { max-width: 11em; }
+.pod:first-child { color: var(--ink); font-weight: 600; }
+.chev { grid-area: chev; width: 20px; height: 20px; color: var(--ink-2); transition: transform .2s; }
+.game.open .chev { transform: rotate(180deg); }
+
+.game-body { display: grid; gap: 16px; padding: 14px; border-top: 1px dashed var(--line); }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 12px 16px; margin: 0; }
+.facts dt { font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-2); }
+.facts dd { margin: 3px 0 0; font-weight: 600; }
+.payouts { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.payouts li {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 10px;
+  padding: 9px 12px; border-radius: 10px; background: var(--surface-2);
+}
+.payouts .nick { font-weight: 600; }
+.pct { font-family: var(--font-num); font-size: 13px; color: var(--ink-2); }
+.amt { font-family: var(--font-num); font-weight: 700; white-space: nowrap; }
+.sub-label { margin: 0 0 8px; font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-2); }
+.tags { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.tags li { padding: 5px 11px; border-radius: 999px; background: var(--surface-2); font-size: 14px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tags li.guest { background: transparent; border: 1px dashed var(--line); color: var(--ink-2); }
+.ledger { list-style: none; margin: 0; padding: 0; display: grid; }
+.ledger li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 2px; border-bottom: 1px dashed var(--line); }
+.ledger li:last-child { border-bottom: 0; }
+.ledger .amt { font-weight: 500; }
+.game-actions { display: flex; justify-content: flex-end; }
+.confirm { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; font-size: 14px; }
+.confirm span { margin-right: auto; }
+.confirm .pin { width: 84px; height: 40px; padding: 0 8px; text-align: center; font: 700 17px/1 var(--font-num); letter-spacing: .25em; }
+.pin-msg { flex-basis: 100%; margin: 0; text-align: right; color: var(--red); font-size: 14px; font-weight: 600; }
+.pin-msg:empty { display: none; }
+
+/* ---------- players ---------- */
+.add-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.input, .select {
+  width: 100%; height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--line); border-radius: 12px;
+  background: var(--surface); color: var(--ink);
+  font: 500 16px/1.2 var(--font-body);
+}
+.input::placeholder { color: var(--ink-2); opacity: .8; }
+/* Phone browsers give date fields a wide built-in minimum width; let it shrink to the column. */
+/* iPhone Safari then puts the value at the top of the box, so the line height centres it (48px box minus 2px border). */
+input[type="date"].input { display: block; min-width: 0; max-width: 100%; -webkit-appearance: none; appearance: none; text-align: left; padding-top: 0; padding-bottom: 0; line-height: 46px; }
+input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin: 0; line-height: 46px; }
+.field > * { min-width: 0; }
+.select { padding-right: 36px; appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--ink-2) 50%), linear-gradient(135deg, var(--ink-2) 50%, transparent 50%); background-position: calc(100% - 19px) 21px, calc(100% - 14px) 21px; background-size: 5px 5px; background-repeat: no-repeat; }
+.select:disabled { opacity: .55; }
+.field-msg { min-height: 20px; margin: 6px 0 10px; font-size: 14px; color: var(--red); }
+.players { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.player { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; padding: 12px 14px; }
+.player + .player { border-top: 1px solid var(--line); }
+.player.can-delete { grid-template-columns: 22px minmax(0, 1fr) auto 36px; }
+.rank { font-family: var(--font-num); font-size: 13px; color: var(--ink-2); }
+.player-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.player-main .nick { font-weight: 600; }
+.player-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13px; color: var(--ink-2); }
+.medals { display: inline-flex; gap: 8px; }
+.medal { display: inline-flex; align-items: center; gap: 3px; font-family: var(--font-num); }
+.player-money { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.won { font-family: var(--font-num); font-weight: 700; white-space: nowrap; }
+.bal { font-family: var(--font-num); font-size: 13px; color: var(--ink-2); white-space: nowrap; }
+.player-money .bal { padding-right: calc(16px * 0.95 + 16px * 0.6); }
+.bal.pos { color: var(--felt); }
+.bal.neg { color: var(--red); }
+.icon-btn { width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: var(--ink-2); display: grid; place-items: center; cursor: pointer; }
+.icon-btn:hover { background: var(--surface-2); color: var(--red); }
+.icon-btn svg { width: 18px; height: 18px; }
+.player .confirm { grid-column: 1 / -1; padding-top: 6px; }
+
+/* ---------- new game form ---------- */
+.form { display: grid; gap: 24px; }
+.field { display: grid; gap: 10px; min-width: 0; }
+.label { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+.hint { margin: 0; font-size: 14px; color: var(--ink-2); }
+.variants { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+.variant { position: relative; display: block; }
+.variant input { position: absolute; opacity: 0; pointer-events: none; }
+.variant-card { position: relative; display: grid; gap: 8px; padding: 14px 46px 14px 14px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--surface); cursor: pointer; }
+.variant-card::after { content: ""; position: absolute; top: 14px; right: 14px; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--line); background: var(--surface); box-sizing: border-box; }
+.variant input:checked + .variant-card { border-color: var(--felt); background: var(--felt-soft); }
+.variant input:checked + .variant-card::after { border: 6px solid var(--felt); }
+.variant input:focus-visible + .variant-card { outline: 2.5px solid var(--felt); outline-offset: 2px; }
+.variant-name { font-family: var(--font-display); font-weight: 500; font-size: 16px; }
+.variant-desc { font-size: 14px; color: var(--ink-2); }
+.buyins { display: grid; gap: 6px; }
+.buyins:empty { display: none; }
+.buyin-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) 96px auto auto; align-items: center; gap: 6px;
+  padding: 6px 6px 6px 12px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+}
+.buyin-row .nick { font-weight: 600; }
+.buyin-input { position: relative; }
+.buyin-input .input { height: 40px; padding: 0 24px 0 8px; text-align: right; font: 700 16px/1 var(--font-num); }
+.buyin-input .cur { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); font-size: 14px; line-height: 0; pointer-events: none; }
+.buyin-input .cur .cur-chip { vertical-align: 0; }
+.btn.add { height: 40px; padding: 0 9px; border-color: transparent; background: var(--felt-soft); color: var(--felt); font: 700 14px/1 var(--font-num); }
+.btn.add:active { background: var(--felt); color: var(--felt-ink); }
+.totals { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.totals > div { display: flex; flex-direction: column; gap: 4px; padding: 10px 14px; background: var(--surface-2); }
+.totals strong { font-size: 20px; font-weight: 700; }
+.pchips { display: flex; flex-wrap: wrap; gap: 8px; }
+.pchip {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 40px; max-width: 100%; padding: 8px 14px;
+  border: 1px solid var(--line); border-radius: 999px;
+  background: var(--surface); color: var(--ink);
+  font: 500 15px/1.2 var(--font-body); cursor: pointer;
+}
+.pchip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pchip svg { width: 14px; height: 14px; flex: none; display: none; }
+.pchip[aria-pressed="true"] { background: var(--felt); border-color: var(--felt); color: var(--felt-ink); }
+.pchip[aria-pressed="true"] svg { display: block; }
+.quick-add { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.quick-add .input { height: 44px; font-size: 16px; }
+.places { display: grid; gap: 8px; }
+.place-row { display: grid; grid-template-columns: auto minmax(0, 1fr) 96px; align-items: center; gap: 10px; }
+.place-sum { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.2; }
+.place-sum .pct { font-size: 12px; }
+.form-error { margin: 0; min-height: 0; color: var(--red); font-weight: 600; font-size: 15px; }
+.form-error:empty { display: none; }
+
+/* ---------- toast ---------- */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--nav-h) + 22px + env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  text-align: center;
+  padding: 12px 18px; border-radius: 12px;
+  background: var(--toast-bg); color: var(--toast-ink);
+  font-weight: 600; font-size: 15px;
+  opacity: 0; transform: translate(-50%, 10px);
+  pointer-events: none;
+  transition: opacity .2s, transform .2s;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+@media (min-width: 760px) { .toast { bottom: 28px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+
+<!-- Poker chip, drawn once and reused: rim with six curved edge spots, inner disc with a solid and a dotted ring. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="chip" viewBox="0 0 100 100">
+    <circle cx="50" cy="50" r="49" style="fill:var(--chip-body)"/>
+    <circle cx="50" cy="50" r="42.5" pathLength="96" transform="rotate(-101.25 50 50)" style="fill:none;stroke:var(--chip-stripe);stroke-width:11;stroke-dasharray:6 10"/>
+    <circle cx="50" cy="50" r="33" style="fill:var(--chip-inner);stroke:var(--chip-stripe);stroke-width:2.6"/>
+    <circle cx="50" cy="50" r="27" pathLength="72" style="fill:none;stroke:var(--chip-stripe);stroke-width:1.4;stroke-dasharray:1.4 1.6;opacity:.7"/>
+  </symbol>
+</svg>
+
+<header class="top">
+  <div class="wrap top-inner">
+    <a class="brand" href="#games" aria-label="AA — к списку игр"><svg class="chip sm" aria-hidden="true"><use href="#chip"/></svg><span class="brand-name">AA</span></a>
+    <nav class="tabs" aria-label="Разделы">
+      <a class="tab" href="#games" data-nav="games">Игры</a>
+      <a class="tab" href="#rating" data-nav="rating">Рейтинг</a>
+      <a class="btn primary writer" href="#new" data-nav="new"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Новая игра</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap" id="view"></main>
+
+<nav class="tabbar" aria-label="Разделы">
+  <div class="tabbar-inner">
+    <a class="tb" href="#games" data-nav="games">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="10" height="14" rx="2" transform="rotate(-8 8.5 12)"/><rect x="10.5" y="4" width="10" height="14" rx="2" transform="rotate(8 15.5 11)"/></svg>
+      <span>Игры</span>
+    </a>
+    <a class="chip-btn writer" href="#new" data-nav="new" aria-label="Новая игра">
+      <span class="chip-fab"><svg class="chip" aria-hidden="true"><use href="#chip"/></svg><svg class="plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg></span>
+    </a>
+    <a class="tb" href="#rating" data-nav="rating">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20.5h18"/><path d="M9 20.5V8.5h6v12"/><path d="M3.5 20.5v-7h5.5"/><path d="M15 11.5h5.5v9"/></svg>
+      <span>Рейтинг</span>
+    </a>
+  </div>
+</nav>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ---------- game variants: add new ones here ---------- */
+  const VARIANTS = {
+    t702010: {
+      id: 't702010',
+      title: 'Турнир 70/20/10',
+      short: 'Турнир',
+      desc: 'Банк делят три призёра: 1 место — 70%, 2 место — 20%, 3 место — 10%.',
+      payouts: [0.7, 0.2, 0.1],
+    },
+    // Test variants: rename or remove freely.
+    t503020: {
+      id: 't503020',
+      title: 'Турнир 50/30/20',
+      short: 'Турнир 50/30/20',
+      desc: 'Банк делят три призёра: 1 место — 50%, 2 место — 30%, 3 место — 20%.',
+      payouts: [0.5, 0.3, 0.2],
+    },
+    wta: {
+      id: 'wta',
+      title: 'Победитель забирает всё',
+      short: 'Всё победителю',
+      desc: 'Весь банк получает игрок, занявший 1 место.',
+      payouts: [1],
+      minPlayers: 2,
+    },
+  };
+  const VARIANT_ORDER = ['t702010', 't503020', 'wta'];
+
+  /* ---------- shared database for the self-hosted version ---------- */
+  // Paste the firebaseConfig object from the Firebase console here. While it is null, the self-hosted
+  // site keeps data in each browser only. The claude.ai version always uses its own database instead.
+  const FIREBASE_CONFIG = {
+    apiKey: 'AIzaSyBj6UUezZlPGJD8RI7ozjNzaKc4o803oc4',
+    authDomain: 'fishka-2ff5f.firebaseapp.com',
+    projectId: 'fishka-2ff5f',
+    storageBucket: 'fishka-2ff5f.firebasestorage.app',
+    messagingSenderId: '587776309037',
+    appId: '1:587776309037:web:e1383d91d03020eaa705a4',
+  };
+  const FIREBASE_SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
+  // Deleting a game or a player asks for the PIN. This stops accidental taps, not a determined person.
+  const PIN_CHECK = 2085884802;
+  const pinOk = (s) => {
+    let h = 5381;
+    for (const ch of String(s || '')) h = ((h * 33) ^ ch.charCodeAt(0)) >>> 0;
+    return h === PIN_CHECK;
+  };
+  // Currency mark: a tiny copy of the chip logo (markup, so amounts are always inserted with innerHTML).
+  const CURRENCY = '<svg class="cur-chip" aria-hidden="true"><use href="#chip"/></svg>';
+  const MAX_NICK = 24;
+  const MONTHS_GEN = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+  const MONTHS_SHORT = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+  const LS_KEY = 'poker-journal-v1';
+  const VIEWS = ['games', 'rating', 'new'];
+
+  const ICON_CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  const ICON_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  const ICON_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+  /* ---------- state ---------- */
+  const state = { mode: 'loading', loading: true, players: [], games: [], canWrite: true, note: '' };
+  const ui = { view: 'games', expanded: new Set(), highlight: null, confirm: null, playerConfirm: null };
+  let form = freshForm();
+  let playerById = new Map();
+  let db = null; // claude.ai database (published version)
+  let fb = null; // Firebase Firestore (self-hosted version)
+
+  function freshForm() {
+    return { variant: VARIANT_ORDER[0], date: todayISO(), participants: [], buyIns: {}, places: [] };
+  }
+
+  /* ---------- helpers ---------- */
+  const $ = (s, r = document) => r.querySelector(s);
+  const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  function todayISO() {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  const moneyFmt = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 });
+  const fmtMoney = (n) => (typeof n === 'number' && isFinite(n)) ? moneyFmt.format(Math.round(n)) + ' ' + CURRENCY : '—';
+  const fmtSigned = (n) => {
+    const r = Math.round(n);
+    return (r > 0 ? '+' : r < 0 ? '−' : '') + moneyFmt.format(Math.abs(r));
+  };
+  function parseISO(s) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || '');
+    return m ? { y: +m[1], m: +m[2] - 1, d: +m[3] } : null;
+  }
+  function fmtDateLong(s) {
+    const p = parseISO(s);
+    return p ? p.d + ' ' + MONTHS_GEN[p.m] + ' ' + p.y : '—';
+  }
+  function plural(n, one, few, many) {
+    const a = Math.abs(n) % 10, b = Math.abs(n) % 100;
+    if (a === 1 && b !== 11) return one;
+    if (a >= 2 && a <= 4 && (b < 12 || b > 14)) return few;
+    return many;
+  }
+  const parsePot = (s) => {
+    const n = parseInt(String(s || '').replace(/\D/g, ''), 10);
+    return isFinite(n) ? n : 0;
+  };
+  // Whole-currency split; any rounding remainder goes to 1st place so the sum always equals the pot.
+  function splitPrizes(pot, payouts) {
+    const rest = payouts.slice(1).map((p) => Math.round(pot * p));
+    return [pot - rest.reduce((a, b) => a + b, 0), ...rest];
+  }
+  const variantOf = (g) => VARIANTS[g.variant] || { id: g.variant, title: g.variantTitle || 'Игра', short: 'Игра', payouts: g.payouts || [] };
+  const gameName = (g) => (g.number || '?') + ' ' + variantOf(g).short;
+  const playerName = (id, g) => {
+    const p = playerById.get(id);
+    if (p && p.name) return p.name;
+    if (g && g.names && g.names[id]) return g.names[id];
+    return 'Игрок удалён';
+  };
+  const byName = (a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ru', { sensitivity: 'base' });
+  function nextNumber(variant) {
+    return 1 + state.games.filter((g) => g.variant === variant).reduce((m, g) => Math.max(m, g.number || 0), 0);
+  }
+  function sortedGames() {
+    return [...state.games].sort((a, b) =>
+      String(b.date || '').localeCompare(String(a.date || '')) ||
+      (b.number || 0) - (a.number || 0) ||
+      (b.createdAt || 0) - (a.createdAt || 0));
+  }
+  function playerStats() {
+    const stats = new Map(state.players.map((p) => [p.id, { played: 0, places: [0, 0, 0], won: 0, paid: 0 }]));
+    for (const g of state.games) {
+      const even = g.playersCount > 0 ? (g.pot || 0) / g.playersCount : 0;
+      const own = g.buyIns || null;
+      for (const id of g.participants || []) {
+        const s = stats.get(id);
+        if (s) { s.played++; s.paid += own && typeof own[id] === 'number' ? own[id] : even; }
+      }
+      (g.places || []).forEach((id, i) => {
+        const s = stats.get(id);
+        if (!s) return;
+        if (i < 3) s.places[i]++;
+        s.won += (g.prizes || [])[i] || 0;
+      });
+    }
+    return stats;
+  }
+
+  let toastTimer = 0;
+  function toast(text) {
+    const el = $('#toast');
+    el.textContent = text;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+  function writeErrorText(e) {
+    const code = e && e.code;
+    if (code === 'quota_exceeded') return 'Хранилище заполнено. Удалите старые записи и попробуйте снова.';
+    if (code === 'invalid_argument') {
+      state.canWrite = false;
+      setTimeout(render, 0);
+      return 'Изменять данные нельзя: у вас доступ только для просмотра.';
+    }
+    if (code === 'local_storage') return 'Браузер не дал сохранить данные. Проверьте, не включён ли приватный режим.';
+    if (code === 'permission-denied') return 'База не приняла запись: проверьте правила доступа в Firebase.';
+    return 'Не получилось сохранить. Проверьте связь и попробуйте ещё раз.';
+  }
+
+  /* ---------- storage: shared db when available, browser storage otherwise ---------- */
+  function persistLocal() {
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify({ players: state.players, games: state.games }));
+    } catch (e) {
+      throw { code: 'local_storage' };
+    }
+  }
+  async function cloudWrite(fn) {
+    try {
+      return await fn();
+    } catch (e) {
+      if (e && e.code === 'unavailable') {
+        await new Promise((r) => setTimeout(r, 400 + Math.random() * 800));
+        return await fn();
+      }
+      throw e;
+    }
+  }
+  const isRemote = () => state.mode === 'cloud' || state.mode === 'firebase';
+  // Firestore confirms a write only once the server has it, and offline that never comes. So stop waiting
+  // after a moment (the change already shows on screen and syncs later) and report a late failure as a toast.
+  function settleSoon(p) {
+    let done = false;
+    const tracked = p.then(() => { done = true; }, (e) => { done = true; throw e; });
+    return Promise.race([tracked, new Promise((r) => setTimeout(r, 1500))])
+      .then(() => { if (!done) tracked.catch((e) => toast(writeErrorText(e))); });
+  }
+  function remoteSet(col, id, body) {
+    if (state.mode === 'firebase') return settleSoon(fb.fs.setDoc(fb.fs.doc(fb.db, col, id), body));
+    return cloudWrite(() => db.collection(col).doc(id).set(body));
+  }
+  // The site never erases shared Firebase data: a deleted record is only hidden and can be restored in the Firebase console.
+  function remoteRemove(col, id) {
+    if (state.mode === 'firebase') return settleSoon(fb.fs.updateDoc(fb.fs.doc(fb.db, col, id), { deleted: true, deletedAt: Date.now() }));
+    return cloudWrite(() => db.collection(col).doc(id).delete());
+  }
+  function localChange(key, next) {
+    const prev = state[key];
+    state[key] = next(prev);
+    try { persistLocal(); } catch (e) { state[key] = prev; throw e; }
+    onData();
+  }
+  const api = {
+    async addPlayer(name) {
+      const id = 'p' + uid();
+      const body = { name, createdAt: Date.now() };
+      if (isRemote()) await remoteSet('players', id, body);
+      else localChange('players', (list) => [...list, { ...body, id }]);
+      return id;
+    },
+    async deletePlayer(id) {
+      if (isRemote()) await remoteRemove('players', id);
+      else localChange('players', (list) => list.filter((p) => p.id !== id));
+    },
+    async addGame(body) {
+      const id = 'g' + uid();
+      if (isRemote()) await remoteSet('games', id, body);
+      else localChange('games', (list) => [...list, { ...body, id }]);
+      return id;
+    },
+    async deleteGame(id) {
+      if (isRemote()) await remoteRemove('games', id);
+      else localChange('games', (list) => list.filter((g) => g.id !== id));
+    },
+  };
+
+  function startLocal() {
+    state.mode = 'local';
+    try {
+      const raw = localStorage.getItem(LS_KEY);
+      if (raw) {
+        const d = JSON.parse(raw);
+        state.players = Array.isArray(d.players) ? d.players : [];
+        state.games = Array.isArray(d.games) ? d.games : [];
+      }
+    } catch (e) { /* storage blocked: start empty */ }
+    state.loading = false;
+    onData();
+  }
+
+  // Live subscription to both collections. `subscribe(name, onNext, onError)` adapts the claude.ai or Firebase API,
+  // which deliver snapshots of the same shape (docs with id and data(), metadata.fromCache).
+  function startRemote(subscribe) {
+    state.loading = true;
+    render();
+    const got = { players: false, games: false };
+    const sure = { players: false, games: false };
+    const timer = setTimeout(() => {
+      if (sure.players && sure.games) return;
+      state.note = (got.players && got.games)
+        ? 'Нет связи с базой: данные могут быть устаревшими.'
+        : 'Не удаётся загрузить данные. Проверьте интернет: страница подключится сама.';
+      state.loading = false;
+      render();
+    }, 10000);
+    const listen = (name) => subscribe(name, (snap) => {
+      state[name] = snap.docs.map((d) => ({ ...d.data(), id: d.id })).filter((x) => !x.deleted);
+      got[name] = true;
+      if (!snap.metadata.fromCache) sure[name] = true;
+      if (got.players && got.games) state.loading = false;
+      if (sure.players && sure.games) { clearTimeout(timer); state.note = ''; }
+      onData();
+    }, (err) => {
+      clearTimeout(timer);
+      state.loading = false;
+      const code = err && err.code;
+      state.note = code === 'revoked' ? 'Доступ к данным закрыт.'
+        : code === 'permission-denied' ? 'База не дала прочитать данные: проверьте правила доступа в Firebase.'
+        : 'Связь с базой прервалась. Обновите страницу, чтобы подключиться заново.';
+      render();
+    });
+    listen('players');
+    listen('games');
+  }
+
+  function startCloud() {
+    state.mode = 'cloud';
+    startRemote((name, next, error) => db.collection(name).onSnapshot(next, error));
+  }
+
+  async function startFirebase() {
+    state.mode = 'firebase';
+    state.loading = true;
+    render();
+    let appMod, fsMod;
+    try {
+      [appMod, fsMod] = await Promise.all([
+        import(FIREBASE_SDK + 'firebase-app.js'),
+        import(FIREBASE_SDK + 'firebase-firestore.js'),
+      ]);
+    } catch (e) {
+      state.loading = false;
+      state.note = 'Не удаётся подключиться к базе. Проверьте интернет и обновите страницу.';
+      render();
+      return;
+    }
+    const app = appMod.initializeApp(FIREBASE_CONFIG);
+    let fdb;
+    try {
+      // Keeps a copy on the device: the lists open instantly, and games saved without signal sync later.
+      fdb = fsMod.initializeFirestore(app, { localCache: fsMod.persistentLocalCache({ tabManager: fsMod.persistentMultipleTabManager() }) });
+    } catch (e) {
+      fdb = fsMod.getFirestore(app);
+    }
+    fb = { fs: fsMod, db: fdb };
+    startRemote((name, next, error) => fsMod.onSnapshot(fsMod.collection(fdb, name), { includeMetadataChanges: true }, next, error));
+  }
+
+  async function init() {
+    routeFromHash();
+    render();
+    const c = window.claude;
+    if (c && typeof c.use === 'function') {
+      // Published on claude.ai: use its database (Firebase is blocked inside that page).
+      let handle = null;
+      try { handle = await c.use('db'); } catch (e) { handle = null; }
+      if (!handle) return startLocal();
+      db = handle;
+      startCloud();
+      try {
+        const user = await c.use('user');
+        if (user && typeof user.can === 'function') {
+          const ok = await user.can('data.write');
+          if (ok === false) { state.canWrite = false; render(); }
+        }
+      } catch (e) { /* keep controls; a refused write decides */ }
+      return;
+    }
+    if (FIREBASE_CONFIG) return startFirebase();
+    startLocal();
+  }
+
+  function onData() {
+    playerById = new Map(state.players.map((p) => [p.id, p]));
+    render();
+  }
+
+  /* ---------- rendering ---------- */
+  function pinFieldHTML(id) {
+    return '<input class="input pin" id="pin-' + esc(id) + '" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="ПИН" aria-label="ПИН-код для удаления">';
+  }
+  const pinMsgHTML = (id) => '<p class="pin-msg" id="pinmsg-' + esc(id) + '" role="alert"></p>';
+  function focusPin(id) {
+    const el = document.getElementById('pin-' + id);
+    if (el) el.focus();
+  }
+  function checkPin(id) {
+    const el = document.getElementById('pin-' + id);
+    if (el && pinOk(el.value)) return true;
+    const msg = document.getElementById('pinmsg-' + id);
+    if (msg) msg.textContent = el && el.value ? 'Неверный ПИН-код.' : 'Введите ПИН-код.';
+    if (el) { el.focus(); el.select(); }
+    return false;
+  }
+  function noteHTML() {
+    let h = '';
+    if (state.note) h += '<p class="banner">' + esc(state.note) + '</p>';
+    if (!state.canWrite) h += '<p class="banner info">У вас доступ только для просмотра.</p>';
+    return h;
+  }
+  const skeletonHTML = (n) => '<div class="skeleton" aria-label="Загрузка">' + '<div></div>'.repeat(n) + '</div>';
+
+  /* games */
+  function mountGames() { return '<div id="games-root"></div>'; }
+  function updateGames() {
+    const root = $('#games-root');
+    if (!root) return;
+    const games = sortedGames();
+    const totalPot = games.reduce((s, g) => s + (g.pot || 0), 0);
+    let h = noteHTML();
+    h += '<div class="view-head"><h1 class="view-title">Игры</h1>';
+    if (games.length) h += '<span class="summary">' + games.length + ' ' + plural(games.length, 'игра', 'игры', 'игр') + ' · общий ' + fmtMoney(totalPot) + '</span>';
+    h += '</div>';
+    if (state.loading) {
+      h += skeletonHTML(3);
+    } else if (!games.length) {
+      h += '<div class="empty"><svg class="chip lg" aria-hidden="true"><use href="#chip"/></svg>' +
+        '<h2>Пока ни одной игры</h2>' +
+        '<p>Здесь появятся итоги: дата, название и призёры. Нажмите на итог, чтобы увидеть всё о партии.</p>' +
+        '<div class="row writer"><a class="btn primary" href="#new">Записать игру</a></div></div>';
+    } else {
+      h += '<ul class="games">' + games.map(gameCardHTML).join('') + '</ul>';
+    }
+    root.innerHTML = h;
+  }
+  function gameCardHTML(g) {
+    const v = variantOf(g);
+    const open = ui.expanded.has(g.id);
+    const d = parseISO(g.date);
+    const places = g.places || [];
+    const prizes = g.prizes || [];
+    let h = '<li class="game' + (open ? ' open' : '') + (ui.highlight === g.id ? ' fresh' : '') + '" data-game="' + esc(g.id) + '">';
+    h += '<button class="game-head" type="button" data-action="toggle-game" data-id="' + esc(g.id) + '" aria-expanded="' + open + '">' +
+      '<span class="stamp" aria-hidden="true"><span class="stamp-day">' + (d ? d.d : '—') + '</span><span class="stamp-mon">' + (d ? MONTHS_SHORT[d.m] : '') + '</span></span>' +
+      '<span class="game-title">' + esc(gameName(g)) + '</span>' +
+      '<span class="game-prize num">' + fmtMoney(g.pot) + '</span>' +
+      ICON_CHEV +
+      '<span class="podium">' + places.map((pid, i) =>
+        '<span class="pod"><span class="place sm p' + (i + 1) + '" aria-label="' + (i + 1) + ' место">' + (i + 1) + '</span>' +
+        '<span class="nick">' + esc(playerName(pid, g)) + '</span></span>').join('') + '</span>' +
+      '</button>';
+    if (open) {
+      const parts = (g.participants || []).map((id) => playerName(id, g)).sort((a, b) => a.localeCompare(b, 'ru'));
+      const guests = Math.max(0, (g.playersCount || 0) - parts.length);
+      const buyIn = g.playersCount > 0 ? (g.pot || 0) / g.playersCount : null;
+      h += '<div class="game-body">' +
+        '<dl class="facts">' +
+        '<div><dt>Дата</dt><dd>' + esc(fmtDateLong(g.date)) + '</dd></div>' +
+        '<div><dt>Вариация</dt><dd>' + esc(v.title) + '</dd></div>' +
+        '<div><dt>Игроков</dt><dd class="num">' + (g.playersCount || 0) + '</dd></div>' +
+        '<div><dt>Общий банк</dt><dd class="num">' + fmtMoney(g.pot) + '</dd></div>' +
+        (buyIn != null && !g.buyIns ? '<div><dt>Взнос с игрока</dt><dd class="num">≈ ' + fmtMoney(buyIn) + '</dd></div>' : '') +
+        '</dl>';
+      const payouts = g.payouts || v.payouts || [];
+      h += '<div><p class="sub-label">Призовые</p><div class="split" aria-hidden="true">' +
+        payouts.map((p, i) => '<span class="s' + (i + 1) + '" style="flex:' + p + '"></span>').join('') + '</div></div>';
+      h += '<ol class="payouts">' + places.map((id, i) =>
+        '<li><span class="place p' + (i + 1) + '" aria-label="' + (i + 1) + ' место">' + (i + 1) + '</span>' +
+        '<span class="nick">' + esc(playerName(id, g)) + '</span>' +
+        '<span class="pct">' + Math.round((payouts[i] || 0) * 100) + '%</span>' +
+        '<span class="amt">' + fmtMoney(prizes[i]) + '</span></li>').join('') + '</ol>';
+      if (g.buyIns) {
+        const rows = (g.participants || []).map((pid) => ({ name: playerName(pid, g), amt: g.buyIns[pid] }))
+          .sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+        h += '<div><p class="sub-label">Участники и взносы · ' + rows.length + '</p><ul class="ledger">' +
+          rows.map((r) => '<li><span class="nick">' + esc(r.name) + '</span><span class="amt">' + fmtMoney(r.amt) + '</span></li>').join('') +
+          '</ul></div>';
+      } else {
+        h += '<div><p class="sub-label">Участники · ' + (g.playersCount || parts.length) + '</p><ul class="tags">' +
+          parts.map((n) => '<li>' + esc(n) + '</li>').join('') +
+          (guests ? '<li class="guest">+' + guests + ' без ника</li>' : '') + '</ul></div>';
+      }
+      if (state.canWrite) {
+        h += '<div class="game-actions">' + (ui.confirm === g.id
+          ? '<div class="confirm"><span>Удалить «' + esc(gameName(g)) + '»?</span>' + pinFieldHTML(g.id) +
+            '<button class="btn ghost" type="button" data-action="cancel-confirm">Отмена</button>' +
+            '<button class="btn danger" type="button" data-action="confirm-delete-game" data-id="' + esc(g.id) + '">Удалить</button>' +
+            pinMsgHTML(g.id) + '</div>'
+          : '<button class="btn ghost danger-text" type="button" data-action="ask-delete-game" data-id="' + esc(g.id) + '">Удалить игру</button>') +
+          '</div>';
+      }
+      h += '</div>';
+    }
+    return h + '</li>';
+  }
+
+  /* rating */
+  function mountRating() {
+    return '<div class="view-head"><h1 class="view-title">Рейтинг</h1><span class="summary" id="rating-summary"></span></div>' +
+      '<div id="rating-note"></div>' +
+      '<div id="rating-list"></div>';
+  }
+  function updateRating() {
+    const list = $('#rating-list');
+    if (!list) return;
+    $('#rating-note').innerHTML = noteHTML();
+    const n = state.players.length;
+    $('#rating-summary').textContent = n ? n + ' ' + plural(n, 'игрок', 'игрока', 'игроков') : '';
+    if (state.loading) { list.innerHTML = skeletonHTML(4); return; }
+    if (!n) {
+      list.innerHTML = '<div class="empty"><svg class="chip lg" aria-hidden="true"><use href="#chip"/></svg><h2>Рейтинг пока пуст</h2>' +
+        '<p>Игроки появятся здесь, когда вы добавите их при записи игры.</p>' +
+        '<div class="row writer"><a class="btn primary" href="#new">Записать игру</a></div></div>';
+      return;
+    }
+    const stats = playerStats();
+    const rows = state.players.map((p) => ({ p, s: stats.get(p.id) }))
+      .sort((a, b) => b.s.won - a.s.won || b.s.played - a.s.played || byName(a.p, b.p));
+    list.innerHTML = '<div class="list-head"><span>Игрок</span><span>Итог</span></div><ul class="players">' + rows.map(({ p, s }, i) => {
+      const canDelete = state.canWrite && s.played === 0 && !(s.places[0] + s.places[1] + s.places[2]);
+      const bal = s.won - s.paid;
+      let h = '<li class="player' + (canDelete ? ' can-delete' : '') + '">' +
+        '<span class="rank">' + (i + 1) + '</span>' +
+        '<div class="player-main"><span class="nick">' + esc(p.name) + '</span>' +
+        '<span class="player-meta"><span>' + s.played + ' ' + plural(s.played, 'игра', 'игры', 'игр') + '</span>' +
+        (s.places.some(Boolean)
+          ? '<span class="medals">' + s.places.map((c, k) => c ? '<span class="medal" title="' + (k + 1) + ' место"><span class="place sm p' + (k + 1) + '">' + (k + 1) + '</span>×' + c + '</span>' : '').join('') + '</span>'
+          : '') +
+        '</span></div>' +
+        '<div class="player-money"><span class="won">' + fmtMoney(s.won) + '</span>' +
+        (s.played ? '<span class="bal ' + (Math.round(bal) > 0 ? 'pos' : Math.round(bal) < 0 ? 'neg' : '') + '">' + fmtSigned(bal) + '</span>' : '') + '</div>';
+      if (canDelete) {
+        h += '<button class="icon-btn" type="button" data-action="ask-delete-player" data-id="' + esc(p.id) + '" aria-label="Удалить ' + esc(p.name) + '">' + ICON_X + '</button>';
+        if (ui.playerConfirm === p.id) {
+          h += '<div class="confirm"><span>Удалить игрока «' + esc(p.name) + '»?</span>' + pinFieldHTML(p.id) +
+            '<button class="btn ghost" type="button" data-action="cancel-confirm">Отмена</button>' +
+            '<button class="btn danger" type="button" data-action="confirm-delete-player" data-id="' + esc(p.id) + '">Удалить</button>' +
+            pinMsgHTML(p.id) + '</div>';
+        }
+      }
+      return h + '</li>';
+    }).join('') + '</ul>';
+  }
+
+  /* new game */
+  function mountNew() {
+    if (!state.canWrite) {
+      return noteHTML() + '<div class="empty"><h2>Запись игр недоступна</h2><p>С вашим доступом можно смотреть итоги и статистику, но не добавлять игры.</p><a class="btn" href="#games">К списку игр</a></div>';
+    }
+    const variants = VARIANT_ORDER.map((id) => {
+      const v = VARIANTS[id];
+      return '<label class="variant"><input type="radio" name="variant" value="' + v.id + '"' + (form.variant === v.id ? ' checked' : '') + '>' +
+        '<span class="variant-card"><span class="variant-name">' + esc(v.title) + '</span>' +
+        '<span class="split" aria-hidden="true">' + v.payouts.map((p, i) => '<span class="s' + (i + 1) + '" style="flex:' + p + '"></span>').join('') + '</span>' +
+        '<span class="variant-desc">' + esc(v.desc) + '</span></span></label>';
+    }).join('');
+    return '<form id="game-form" class="form" autocomplete="off" novalidate>' +
+      '<div class="view-head" style="margin:0"><h1 class="view-title">Новая игра</h1><button class="btn ghost" type="button" data-action="reset-form">Очистить</button></div>' +
+      '<div id="new-note"></div>' +
+      '<section class="field" role="radiogroup" aria-labelledby="l-variant"><h2 class="label" id="l-variant">Вариация</h2><div class="variants">' + variants + '</div></section>' +
+      '<section class="field"><label class="label" for="g-date">Дата</label><input class="input" type="date" id="g-date" value="' + esc(form.date) + '"></section>' +
+      '<section class="field" role="group" aria-labelledby="l-players"><h2 class="label" id="l-players">Участники и взносы</h2>' +
+      '<p class="hint">Нажмите на ник, чтобы добавить игрока, и впишите его взнос. Кнопки +100 и +200 прибавляют к взносу докупку.</p>' +
+      '<div class="pchips" id="g-chips"></div>' +
+      '<div class="quick-add"><label class="sr-only" for="g-new-player">Ник нового игрока</label>' +
+      '<input class="input" id="g-new-player" maxlength="' + MAX_NICK + '" placeholder="Нет в списке? Новый ник" enterkeyhint="done" autocapitalize="off" spellcheck="false">' +
+      '<button class="btn" type="button" data-action="quick-add">Добавить</button></div>' +
+      '<p class="field-msg" id="g-new-msg" role="status" style="margin:0;min-height:0"></p>' +
+      '<div class="buyins" id="g-buyins"></div>' +
+      '<div class="totals"><div><span class="label">Игроков</span><strong class="num" id="g-count">0</strong></div>' +
+      '<div><span class="label">Банк</span><strong class="num" id="g-pot-total">—</strong></div></div></section>' +
+      '<section class="field" role="group" aria-labelledby="l-places"><h2 class="label" id="l-places">Призовые места</h2>' +
+      '<div class="places" id="g-places"></div></section>' +
+      '<p class="form-error" id="g-error" role="alert"></p>' +
+      '<button class="btn primary big" type="submit" id="g-save">Сохранить игру</button>' +
+      '</form>';
+  }
+  const liveParticipants = () => form.participants.filter((id) => playerById.has(id));
+  const buyInOf = (id) => parsePot(form.buyIns[id]);
+  const formPot = () => liveParticipants().reduce((s, id) => s + buyInOf(id), 0);
+  function updateNew() {
+    if (!$('#game-form')) return;
+    $('#new-note').innerHTML = noteHTML();
+    renderChips();
+    renderBuyins();
+    renderTotals();
+    renderPlaces();
+  }
+  function renderChips() {
+    const box = $('#g-chips');
+    if (state.loading) { box.innerHTML = '<p class="hint">Загружаем список игроков…</p>'; return; }
+    if (!state.players.length) { box.innerHTML = '<p class="hint">Список игроков пуст. Добавьте ники в поле ниже.</p>'; return; }
+    const sel = new Set(form.participants);
+    box.innerHTML = [...state.players].sort(byName).map((p) =>
+      '<button type="button" class="pchip" data-action="toggle-participant" data-id="' + esc(p.id) + '" aria-pressed="' + sel.has(p.id) + '">' +
+      ICON_CHECK + '<span>' + esc(p.name) + '</span></button>').join('');
+  }
+  // Rows are rebuilt only when the set of selected players changes, so typing never loses focus.
+  function renderBuyins() {
+    const box = $('#g-buyins');
+    const live = liveParticipants();
+    const key = live.map((id) => id + ':' + playerName(id)).join('|');
+    if (box.dataset.key === key) return;
+    box.dataset.key = key;
+    box.innerHTML = live.map((id) => {
+      const name = esc(playerName(id));
+      const pid = esc(id);
+      return '<div class="buyin-row"><span class="nick">' + name + '</span>' +
+        '<span class="buyin-input"><input class="input" id="bi-' + pid + '" data-buyin="' + pid + '" inputmode="numeric" autocomplete="off" placeholder="0" value="' + esc(form.buyIns[id] || '') + '" aria-label="Взнос: ' + name + '"><span class="cur">' + CURRENCY + '</span></span>' +
+        '<button type="button" class="btn add" data-action="buyin-add" data-id="' + pid + '" data-amount="100" aria-label="Прибавить 100 к взносу: ' + name + '">+100</button>' +
+        '<button type="button" class="btn add" data-action="buyin-add" data-id="' + pid + '" data-amount="200" aria-label="Прибавить 200 к взносу: ' + name + '">+200</button></div>';
+    }).join('');
+  }
+  function renderTotals() {
+    const pot = formPot();
+    $('#g-count').textContent = liveParticipants().length;
+    $('#g-pot-total').innerHTML = pot > 0 ? fmtMoney(pot) : '—';
+  }
+  function renderPlaces() {
+    const v = VARIANTS[form.variant];
+    const box = $('#g-places');
+    if (box.dataset.variant !== v.id) {
+      box.innerHTML = v.payouts.map((p, i) =>
+        '<div class="place-row"><span class="place p' + (i + 1) + '" aria-hidden="true">' + (i + 1) + '</span>' +
+        '<label class="sr-only" for="g-place-' + i + '">' + (i + 1) + ' место</label>' +
+        '<select class="select" id="g-place-' + i + '" data-place="' + i + '"></select>' +
+        '<span class="place-sum"><span class="amt" id="g-amt-' + i + '">—</span><span class="pct">' + Math.round(p * 100) + '% банка</span></span></div>').join('');
+      box.dataset.variant = v.id;
+    }
+    const live = liveParticipants();
+    const liveSet = new Set(live);
+    form.places = v.payouts.map((_, i) => (liveSet.has(form.places[i]) ? form.places[i] : ''));
+    const opts = live.map((id) => ({ id, name: playerName(id) })).sort(byName);
+    const pot = formPot();
+    const prizes = pot > 0 ? splitPrizes(pot, v.payouts) : null;
+    v.payouts.forEach((_, i) => {
+      const sel = $('#g-place-' + i);
+      const taken = new Set(form.places.filter((x, j) => x && j !== i));
+      sel.innerHTML = '<option value="">' + (opts.length ? (i + 1) + ' место: выберите' : 'Сначала отметьте участников') + '</option>' +
+        opts.map((o) => '<option value="' + esc(o.id) + '"' + (taken.has(o.id) ? ' disabled' : '') + (form.places[i] === o.id ? ' selected' : '') + '>' + esc(o.name) + '</option>').join('');
+      sel.disabled = !opts.length;
+      $('#g-amt-' + i).innerHTML = prizes ? fmtMoney(prizes[i]) : '—';
+    });
+  }
+  function validateForm(v, pot) {
+    const live = liveParticipants();
+    if (!v) return 'Выберите вариацию игры.';
+    if (!form.date) return 'Укажите дату игры.';
+    const need = Math.max(v.minPlayers || 2, v.payouts.length);
+    if (live.length < need) return 'Для варианта «' + v.title + '» отметьте минимум ' + need + ' ' + plural(need, 'участника', 'участника', 'участников') + '.';
+    const missing = live.filter((id) => !(buyInOf(id) > 0)).map((id) => playerName(id));
+    if (missing.length) return 'Впишите взнос для: ' + missing.join(', ') + '.';
+    if (!(pot > 0)) return 'Впишите взносы игроков.';
+    if (form.places.some((x) => !x)) return 'Выберите игроков на все призовые места.';
+    if (new Set(form.places).size !== form.places.length) return 'Один игрок не может занять два места.';
+    return '';
+  }
+  async function saveGame() {
+    const v = VARIANTS[form.variant];
+    const pot = formPot();
+    const errEl = $('#g-error');
+    const problem = validateForm(v, pot);
+    if (problem) { errEl.textContent = problem; return; }
+    errEl.textContent = '';
+    const btn = $('#g-save');
+    btn.disabled = true;
+    const live = liveParticipants();
+    const names = {};
+    const buyIns = {};
+    live.forEach((id) => { names[id] = playerName(id); buyIns[id] = buyInOf(id); });
+    const body = {
+      variant: v.id,
+      variantTitle: v.title,
+      number: nextNumber(v.id),
+      date: form.date,
+      playersCount: live.length,
+      pot,
+      buyIns,
+      payouts: v.payouts.slice(),
+      prizes: splitPrizes(pot, v.payouts),
+      participants: live,
+      places: form.places.slice(),
+      names,
+      createdAt: Date.now(),
+    };
+    try {
+      const id = await api.addGame(body);
+      ui.expanded.add(id);
+      ui.highlight = id;
+      form = freshForm();
+      toast('Игра «' + body.number + ' ' + v.short + '» сохранена');
+      setTimeout(() => { if (ui.highlight === id) ui.highlight = null; }, 2600);
+      location.hash = '#games';
+      requestAnimationFrame(() => {
+        const el = document.querySelector('[data-game="' + id + '"]');
+        if (el) el.scrollIntoView({ block: 'nearest' });
+      });
+    } catch (e) {
+      errEl.textContent = writeErrorText(e);
+      btn.disabled = false;
+    }
+  }
+
+  async function addPlayerFromInput(input, msgEl) {
+    const name = input.value.trim().replace(/\s+/g, ' ');
+    const say = (t) => { msgEl.textContent = t; };
+    if (!name) { say('Введите ник.'); input.focus(); return null; }
+    if (name.length > MAX_NICK) { say('Ник длиннее ' + MAX_NICK + ' символов.'); return null; }
+    const low = name.toLocaleLowerCase('ru');
+    if (state.players.some((p) => String(p.name || '').toLocaleLowerCase('ru') === low)) {
+      say('Игрок «' + name + '» уже есть в списке.');
+      return null;
+    }
+    try {
+      const id = await api.addPlayer(name);
+      input.value = '';
+      say('');
+      toast('Игрок «' + name + '» добавлен');
+      return id;
+    } catch (e) {
+      say(writeErrorText(e));
+      return null;
+    }
+  }
+
+  const MOUNT = { games: mountGames, rating: mountRating, new: mountNew };
+  const UPDATE = { games: updateGames, rating: updateRating, new: updateNew };
+  function render() {
+    document.querySelectorAll('[data-nav]').forEach((a) => {
+      if (a.dataset.nav === ui.view) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    });
+    document.body.classList.toggle('is-readonly', !state.canWrite);
+    const view = $('#view');
+    const key = ui.view + ':' + (state.canWrite ? 'w' : 'r');
+    if (view.dataset.mounted !== key) {
+      view.innerHTML = MOUNT[ui.view]();
+      view.dataset.mounted = key;
+    }
+    UPDATE[ui.view]();
+  }
+  function routeFromHash() {
+    let h = location.hash.replace('#', '');
+    if (h === 'players') h = 'rating';
+    ui.view = VIEWS.includes(h) ? h : 'games';
+  }
+
+  /* ---------- events ---------- */
+  window.addEventListener('hashchange', () => {
+    const prev = ui.view;
+    routeFromHash();
+    ui.confirm = null;
+    ui.playerConfirm = null;
+    if (prev !== ui.view) window.scrollTo(0, 0);
+    render();
+  });
+
+  document.addEventListener('click', async (e) => {
+    const t = e.target.closest('[data-action]');
+    if (!t) return;
+    const id = t.dataset.id;
+    switch (t.dataset.action) {
+      case 'toggle-game': {
+        if (ui.expanded.has(id)) ui.expanded.delete(id); else ui.expanded.add(id);
+        if (ui.confirm === id) ui.confirm = null;
+        updateGames();
+        const again = document.querySelector('[data-action="toggle-game"][data-id="' + id + '"]');
+        if (again) again.focus({ preventScroll: true });
+        break;
+      }
+      case 'ask-delete-game': ui.confirm = id; updateGames(); focusPin(id); break;
+      case 'ask-delete-player': ui.playerConfirm = id; updateRating(); focusPin(id); break;
+      case 'cancel-confirm': ui.confirm = null; ui.playerConfirm = null; render(); break;
+      case 'confirm-delete-game': {
+        const g = state.games.find((x) => x.id === id);
+        if (!checkPin(id)) break;
+        t.disabled = true;
+        try {
+          await api.deleteGame(id);
+          ui.confirm = null;
+          ui.expanded.delete(id);
+          toast('Игра «' + (g ? gameName(g) : '') + '» удалена');
+          render();
+        } catch (err) { t.disabled = false; toast(writeErrorText(err)); }
+        break;
+      }
+      case 'confirm-delete-player': {
+        const p = playerById.get(id);
+        if (!checkPin(id)) break;
+        t.disabled = true;
+        try {
+          await api.deletePlayer(id);
+          ui.playerConfirm = null;
+          form.participants = form.participants.filter((x) => x !== id);
+          toast('Игрок «' + (p ? p.name : '') + '» удалён');
+          render();
+        } catch (err) { t.disabled = false; toast(writeErrorText(err)); }
+        break;
+      }
+      case 'toggle-participant': {
+        const i = form.participants.indexOf(id);
+        if (i >= 0) form.participants.splice(i, 1); else form.participants.push(id);
+        t.setAttribute('aria-pressed', String(i < 0));
+        $('#g-error').textContent = '';
+        renderBuyins(); renderTotals(); renderPlaces();
+        break;
+      }
+      case 'buyin-add': {
+        form.buyIns[id] = String(Math.min(buyInOf(id) + Number(t.dataset.amount || 0), 999999999));
+        const inp = document.getElementById('bi-' + id);
+        if (inp) inp.value = form.buyIns[id];
+        $('#g-error').textContent = '';
+        renderTotals(); renderPlaces();
+        break;
+      }
+      case 'quick-add': quickAdd(); break;
+      case 'reset-form': form = freshForm(); $('#view').dataset.mounted = ''; render(); break;
+    }
+  });
+
+  async function quickAdd() {
+    const input = $('#g-new-player');
+    const id = await addPlayerFromInput(input, $('#g-new-msg'));
+    if (!id) return;
+    if (!form.participants.includes(id)) form.participants.push(id);
+    if ($('#game-form')) { updateNew(); input.focus(); }
+  }
+
+  document.addEventListener('submit', (e) => {
+    if (e.target.id === 'game-form') {
+      e.preventDefault();
+      saveGame();
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.id === 'g-new-player') {
+      e.preventDefault();
+      quickAdd();
+    } else if (e.key === 'Enter' && e.target.classList.contains('pin')) {
+      e.preventDefault();
+      const btn = e.target.closest('.confirm').querySelector('.btn.danger');
+      if (btn) btn.click();
+    }
+  });
+
+  document.addEventListener('input', (e) => {
+    const el = e.target;
+    if (el.dataset && el.dataset.buyin) {
+      const digits = el.value.replace(/\D/g, '').slice(0, 9);
+      if (digits !== el.value) el.value = digits;
+      form.buyIns[el.dataset.buyin] = digits;
+      $('#g-error').textContent = '';
+      renderTotals();
+      renderPlaces();
+    } else if (el.classList.contains('pin')) {
+      const digits = el.value.replace(/\D/g, '').slice(0, 4);
+      if (digits !== el.value) el.value = digits;
+      const msg = document.getElementById('pinmsg-' + el.id.slice(4));
+      if (msg) msg.textContent = '';
+    } else if (el.id === 'g-new-player') {
+      $('#g-new-msg').textContent = '';
+    }
+  });
+
+  document.addEventListener('change', (e) => {
+    const el = e.target;
+    if (el.id === 'g-date') {
+      form.date = el.value;
+    } else if (el.name === 'variant') {
+      form.variant = el.value;
+      updateNew();
+    } else if (el.dataset && el.dataset.place != null) {
+      form.places[+el.dataset.place] = el.value;
+      $('#g-error').textContent = '';
+      renderPlaces();
+    }
+  });
+
+  init();
+})();
+</script>
+
+</body>
+
+</html>
