@@ -246,6 +246,31 @@ main { padding-block: 20px calc(var(--nav-h) + 48px + env(safe-area-inset-bottom
 .banner { padding: 11px 14px; border-radius: 12px; background: var(--red-soft); font-size: 14px; margin: 0 0 14px; }
 .banner.info { background: var(--felt-soft); }
 .list-head { display: flex; justify-content: space-between; gap: 12px; padding: 0 14px 8px; font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-2); }
+/* Rating order switch */
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; margin: 0 0 16px; background: var(--surface-2); border-radius: 12px; }
+.seg-btn { appearance: none; height: 38px; border: 0; border-radius: 9px; background: transparent; color: var(--ink-2); font: 600 14px/1 var(--font-body); cursor: pointer; }
+.seg-btn[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+/* Sorted by profit: profit goes on top in large type, prize money below in small type. */
+.players.by-profit .player-money { flex-direction: column-reverse; }
+.players.by-profit .bal { font-size: 16px; font-weight: 700; padding-right: calc(13px * 0.95 + 13px * 0.6); }
+.players.by-profit .won { font-size: 13px; font-weight: 500; color: var(--ink-2); }
+/* Sorted by rating points: points on top, profit below. */
+.pts { font-family: var(--font-num); font-weight: 700; white-space: nowrap; }
+.players.by-points .bal { padding-right: 0; }
+/* Places 4-6 (rating points only, no prize) */
+.p4, .p5, .p6 { background: var(--surface-2); color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line); }
+.label .opt { margin-left: 6px; font-weight: 500; letter-spacing: 0; text-transform: none; opacity: .8; }
+/* Knockouts */
+.ko-add { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 48px; gap: 6px; }
+.btn.ko-plus { height: 48px; padding: 0; font: 600 24px/1 var(--font-body); }
+.ko-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.ko-list:empty { display: none; }
+.ko-list li { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 4px 4px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.ko-list.static li { min-height: 0; padding: 8px 12px; background: var(--surface-2); border-color: transparent; }
+.ko-list .nick { font-weight: 600; }
+.ko-n { min-width: 1.6em; font-family: var(--font-num); font-size: 13px; color: var(--ink-2); }
+.ko-verb { color: var(--ink-2); font-size: 14px; }
+.ko-list .icon-btn { margin-left: auto; flex: none; }
 
 .place {
   flex: none;
@@ -327,6 +352,13 @@ main { padding-block: 20px calc(var(--nav-h) + 48px + env(safe-area-inset-bottom
 .tags { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .tags li { padding: 5px 11px; border-radius: 999px; background: var(--surface-2); font-size: 14px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tags li.guest { background: transparent; border: 1px dashed var(--line); color: var(--ink-2); }
+.game-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.game-table th { padding: 0 0 6px 10px; text-align: right; font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-2); }
+.game-table td { padding: 7px 0 7px 10px; border-top: 1px dashed var(--line); text-align: right; white-space: nowrap; font-family: var(--font-num); }
+.game-table th:first-child, .game-table td:first-child { padding-left: 0; text-align: left; }
+.game-table td:first-child { width: 100%; max-width: 0; overflow: hidden; text-overflow: ellipsis; font-family: var(--font-body); }
+.game-table td .place { vertical-align: -0.2em; margin-right: 4px; }
+.game-table .pts-cell { font-weight: 700; }
 .ledger { list-style: none; margin: 0; padding: 0; display: grid; }
 .ledger li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 2px; border-bottom: 1px dashed var(--line); }
 .ledger li:last-child { border-bottom: 0; }
@@ -406,9 +438,9 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
 .buyin-input .cur .cur-chip { vertical-align: 0; }
 .btn.add { height: 40px; padding: 0 9px; border-color: transparent; background: var(--felt-soft); color: var(--felt); font: 700 14px/1 var(--font-num); }
 .btn.add:active { background: var(--felt); color: var(--felt-ink); }
-.totals { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
-.totals > div { display: flex; flex-direction: column; gap: 4px; padding: 10px 14px; background: var(--surface-2); }
-.totals strong { font-size: 20px; font-weight: 700; }
+.totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.totals > div { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; min-width: 0; background: var(--surface-2); }
+.totals strong { font-size: 18px; white-space: nowrap; font-weight: 700; }
 .pchips { display: flex; flex-wrap: wrap; gap: 8px; }
 .pchip {
   display: inline-flex; align-items: center; gap: 6px;
@@ -424,7 +456,7 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
 .quick-add { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 .quick-add .input { height: 44px; font-size: 16px; }
 .places { display: grid; gap: 8px; }
-.place-row { display: grid; grid-template-columns: auto minmax(0, 1fr) 96px; align-items: center; gap: 10px; }
+.place-row { display: grid; grid-template-columns: auto minmax(0, 1fr) 104px; align-items: center; gap: 10px; }
 .place-sum { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.2; }
 .place-sum .pct { font-size: 12px; }
 .form-error { margin: 0; min-height: 0; color: var(--red); font-weight: 600; font-size: 15px; }
@@ -527,6 +559,17 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
   };
   const VARIANT_ORDER = ['t702010', 't503020', 'wta'];
 
+  /* ---------- rating points ---------- */
+  // Each game has a pool of rating points that grows with the pot (entries and rebuys), split between
+  // places 1-6; on top of that every participant gets points for playing and every knockout scores.
+  const POINTS = {
+    perHundred: 150,                              // pool: 150 points for every 100 in the pot
+    shares: [0.35, 0.22, 0.16, 0.12, 0.09, 0.06], // places 1..6
+    knockout: 100,                                // to the player who knocked someone out
+    participation: 50,                            // to everyone who played
+  };
+  const ENTRY_BUYIN = 200; // set automatically when a player is added to a game
+
   /* ---------- shared database for the self-hosted version ---------- */
   // Paste the firebaseConfig object from the Firebase console here. While it is null, the self-hosted
   // site keeps data in each browser only. The claude.ai version always uses its own database instead.
@@ -560,14 +603,20 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
 
   /* ---------- state ---------- */
   const state = { mode: 'loading', loading: true, players: [], games: [], canWrite: true, note: '' };
-  const ui = { view: 'games', expanded: new Set(), highlight: null, confirm: null, playerConfirm: null };
+  const ui = { view: 'games', expanded: new Set(), highlight: null, confirm: null, playerConfirm: null, ratingSort: 'won' };
+  // The chosen rating order is remembered on this device only.
+  const SORT_KEY = 'aa-rating-sort';
+  try {
+    const saved = localStorage.getItem(SORT_KEY);
+    if (saved === 'profit' || saved === 'points') ui.ratingSort = saved;
+  } catch (e) { /* storage blocked */ }
   let form = freshForm();
   let playerById = new Map();
   let db = null; // claude.ai database (published version)
   let fb = null; // Firebase Firestore (self-hosted version)
 
   function freshForm() {
-    return { variant: VARIANT_ORDER[0], date: todayISO(), participants: [], buyIns: {}, places: [] };
+    return { variant: VARIANT_ORDER[0], date: todayISO(), participants: [], buyIns: {}, places: [], knockouts: [], koBy: '', koOut: '' };
   }
 
   /* ---------- helpers ---------- */
@@ -607,6 +656,29 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
     const rest = payouts.slice(1).map((p) => Math.round(pot * p));
     return [pot - rest.reduce((a, b) => a + b, 0), ...rest];
   }
+  const fmtPoints = (n) => moneyFmt.format(Math.round(n || 0)) + ' оч.';
+  // Pool points per place. With fewer than six players the pool is split between the places that exist,
+  // in the same proportions; any rounding remainder goes to 1st place.
+  function placePoints(pot, playersCount) {
+    const pool = Math.round((pot || 0) / 100 * POINTS.perHundred);
+    const shares = POINTS.shares.slice(0, Math.max(1, Math.min(POINTS.shares.length, playersCount || 0)));
+    const sum = shares.reduce((a, b) => a + b, 0);
+    const pts = shares.map((s) => Math.round(pool * s / sum));
+    pts[0] += pool - pts.reduce((a, b) => a + b, 0);
+    return { pool, pts };
+  }
+  // Rating points every player earned in one game, worked out from the saved game, so a change of the
+  // rules above recounts all games. Places that were not recorded score no pool points.
+  function gamePoints(g) {
+    const players = g.playersCount || (g.participants || []).length;
+    const { pool, pts } = placePoints(g.pot, players);
+    const total = {};
+    const add = (id, n) => { if (id) total[id] = (total[id] || 0) + n; };
+    (g.places || []).slice(0, pts.length).forEach((id, i) => add(id, pts[i]));
+    (g.participants || []).forEach((id) => add(id, POINTS.participation));
+    (g.knockouts || []).forEach((k) => add(k && k.by, POINTS.knockout));
+    return { pool, total };
+  }
   const variantOf = (g) => VARIANTS[g.variant] || { id: g.variant, title: g.variantTitle || 'Игра', short: 'Игра', payouts: g.payouts || [] };
   const gameName = (g) => (g.number || '?') + ' ' + variantOf(g).short;
   const playerName = (id, g) => {
@@ -626,8 +698,10 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
       (b.createdAt || 0) - (a.createdAt || 0));
   }
   function playerStats() {
-    const stats = new Map(state.players.map((p) => [p.id, { played: 0, places: [0, 0, 0], won: 0, paid: 0 }]));
+    const stats = new Map(state.players.map((p) => [p.id, { played: 0, places: [0, 0, 0], won: 0, paid: 0, points: 0 }]));
     for (const g of state.games) {
+      const gp = gamePoints(g).total;
+      for (const id in gp) { const s = stats.get(id); if (s) s.points += gp[id]; }
       const even = g.playersCount > 0 ? (g.pot || 0) / g.playersCount : 0;
       const own = g.buyIns || null;
       for (const id of g.participants || []) {
@@ -903,7 +977,7 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
       '<span class="game-title">' + esc(gameName(g)) + '</span>' +
       '<span class="game-prize num">' + fmtMoney(g.pot) + '</span>' +
       ICON_CHEV +
-      '<span class="podium">' + places.map((pid, i) =>
+      '<span class="podium">' + places.slice(0, (g.payouts || v.payouts || []).length || 3).map((pid, i) =>
         '<span class="pod"><span class="place sm p' + (i + 1) + '" aria-label="' + (i + 1) + ' место">' + (i + 1) + '</span>' +
         '<span class="nick">' + esc(playerName(pid, g)) + '</span></span>').join('') + '</span>' +
       '</button>';
@@ -922,21 +996,30 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
       const payouts = g.payouts || v.payouts || [];
       h += '<div><p class="sub-label">Призовые</p><div class="split" aria-hidden="true">' +
         payouts.map((p, i) => '<span class="s' + (i + 1) + '" style="flex:' + p + '"></span>').join('') + '</div></div>';
-      h += '<ol class="payouts">' + places.map((id, i) =>
+      h += '<ol class="payouts">' + places.slice(0, payouts.length).map((id, i) =>
         '<li><span class="place p' + (i + 1) + '" aria-label="' + (i + 1) + ' место">' + (i + 1) + '</span>' +
         '<span class="nick">' + esc(playerName(id, g)) + '</span>' +
         '<span class="pct">' + Math.round((payouts[i] || 0) * 100) + '%</span>' +
         '<span class="amt">' + fmtMoney(prizes[i]) + '</span></li>').join('') + '</ol>';
-      if (g.buyIns) {
-        const rows = (g.participants || []).map((pid) => ({ name: playerName(pid, g), amt: g.buyIns[pid] }))
-          .sort((a, b) => a.name.localeCompare(b.name, 'ru'));
-        h += '<div><p class="sub-label">Участники и взносы · ' + rows.length + '</p><ul class="ledger">' +
-          rows.map((r) => '<li><span class="nick">' + esc(r.name) + '</span><span class="amt">' + fmtMoney(r.amt) + '</span></li>').join('') +
-          '</ul></div>';
-      } else {
-        h += '<div><p class="sub-label">Участники · ' + (g.playersCount || parts.length) + '</p><ul class="tags">' +
-          parts.map((n) => '<li>' + esc(n) + '</li>').join('') +
-          (guests ? '<li class="guest">+' + guests + ' без ника</li>' : '') + '</ul></div>';
+      // One table for everyone who played: place badge, buy-in and rating points, highest points first.
+      const gp = gamePoints(g);
+      const ptRows = (g.participants || []).map((pid) => ({
+        pid, n: gp.total[pid] || 0, place: places.indexOf(pid), name: playerName(pid, g),
+        buyIn: g.buyIns && typeof g.buyIns[pid] === 'number' ? g.buyIns[pid] : null,
+      })).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, 'ru'));
+      h += '<div><p class="sub-label">Участники · ' + ptRows.length + (guests ? ' + ' + guests + ' без ника' : '') +
+        ' · пул очков ' + moneyFmt.format(gp.pool) + '</p>' +
+        '<table class="game-table"><thead><tr><th scope="col">Игрок</th><th scope="col">Взнос</th><th scope="col">Очки</th></tr></thead><tbody>' +
+        ptRows.map((r) => '<tr><td>' +
+          (r.place >= 0 && r.place < POINTS.shares.length ? '<span class="place sm p' + (r.place + 1) + '" aria-label="' + (r.place + 1) + ' место">' + (r.place + 1) + '</span> ' : '') +
+          esc(r.name) + '</td><td>' + (r.buyIn != null ? fmtMoney(r.buyIn) : '—') + '</td>' +
+          '<td class="pts-cell">' + moneyFmt.format(r.n) + '</td></tr>').join('') +
+        '</tbody></table></div>';
+      const kos = (g.knockouts || []).filter((k) => k && k.by && k.out);
+      if (kos.length) {
+        h += '<div><p class="sub-label">Нокауты · ' + kos.length + '</p><ol class="ko-list static">' +
+          kos.map((k, i) => '<li><span class="ko-n">' + (i + 1) + '.</span><span class="nick">' + esc(playerName(k.by, g)) + '</span>' +
+            '<span class="ko-verb">выбил</span><span class="nick">' + esc(playerName(k.out, g)) + '</span></li>').join('') + '</ol></div>';
       }
       if (state.canWrite) {
         h += '<div class="game-actions">' + (ui.confirm === g.id
@@ -956,11 +1039,17 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
   function mountRating() {
     return '<div class="view-head"><h1 class="view-title">Рейтинг</h1><span class="summary" id="rating-summary"></span></div>' +
       '<div id="rating-note"></div>' +
+      '<div class="seg" role="group" aria-label="Сортировка рейтинга">' +
+      '<button type="button" class="seg-btn" data-action="rating-sort" data-sort="points">Очки</button>' +
+      '<button type="button" class="seg-btn" data-action="rating-sort" data-sort="won">Призовые</button>' +
+      '<button type="button" class="seg-btn" data-action="rating-sort" data-sort="profit">Профит</button>' +
+      '</div>' +
       '<div id="rating-list"></div>';
   }
   function updateRating() {
     const list = $('#rating-list');
     if (!list) return;
+    document.querySelectorAll('.seg-btn').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sort === ui.ratingSort)));
     $('#rating-note').innerHTML = noteHTML();
     const n = state.players.length;
     $('#rating-summary').textContent = n ? n + ' ' + plural(n, 'игрок', 'игрока', 'игроков') : '';
@@ -972,9 +1061,21 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
       return;
     }
     const stats = playerStats();
+    const mode = ui.ratingSort;
+    const byProfit = mode === 'profit';
+    const byPoints = mode === 'points';
+    const profit = (s) => Math.round(s.won - s.paid);
+    const measure = {
+      points: (a, b) => b.points - a.points || b.won - a.won,
+      won: (a, b) => b.won - a.won || profit(b) - profit(a),
+      profit: (a, b) => profit(b) - profit(a) || b.won - a.won,
+    }[mode] || ((a, b) => b.won - a.won);
+    // Players with no games always go last; then the chosen measure, then games played, then name.
     const rows = state.players.map((p) => ({ p, s: stats.get(p.id) }))
-      .sort((a, b) => b.s.won - a.s.won || b.s.played - a.s.played || byName(a.p, b.p));
-    list.innerHTML = '<div class="list-head"><span>Игрок</span><span>Итог</span></div><ul class="players">' + rows.map(({ p, s }, i) => {
+      .sort((a, b) => (b.s.played > 0) - (a.s.played > 0) || measure(a.s, b.s) || b.s.played - a.s.played || byName(a.p, b.p));
+    const head = byPoints ? 'Очки' : byProfit ? 'Профит · призовые' : 'Призовые · профит';
+    list.innerHTML = '<div class="list-head"><span>Игрок</span><span>' + head + '</span></div>' +
+      '<ul class="players' + (byProfit ? ' by-profit' : '') + (byPoints ? ' by-points' : '') + '">' + rows.map(({ p, s }, i) => {
       const canDelete = state.canWrite && s.played === 0 && !(s.places[0] + s.places[1] + s.places[2]);
       const bal = s.won - s.paid;
       let h = '<li class="player' + (canDelete ? ' can-delete' : '') + '">' +
@@ -985,8 +1086,8 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
           ? '<span class="medals">' + s.places.map((c, k) => c ? '<span class="medal" title="' + (k + 1) + ' место"><span class="place sm p' + (k + 1) + '">' + (k + 1) + '</span>×' + c + '</span>' : '').join('') + '</span>'
           : '') +
         '</span></div>' +
-        '<div class="player-money"><span class="won">' + fmtMoney(s.won) + '</span>' +
-        (s.played ? '<span class="bal ' + (Math.round(bal) > 0 ? 'pos' : Math.round(bal) < 0 ? 'neg' : '') + '">' + fmtSigned(bal) + '</span>' : '') + '</div>';
+        '<div class="player-money">' + (byPoints ? '<span class="pts">' + fmtPoints(s.points) + '</span>' : '<span class="won">' + fmtMoney(s.won) + '</span>') +
+        (s.played && !byPoints ? '<span class="bal ' + (Math.round(bal) > 0 ? 'pos' : Math.round(bal) < 0 ? 'neg' : '') + '">' + fmtSigned(bal) + '</span>' : '') + '</div>';
       if (canDelete) {
         h += '<button class="icon-btn" type="button" data-action="ask-delete-player" data-id="' + esc(p.id) + '" aria-label="Удалить ' + esc(p.name) + '">' + ICON_X + '</button>';
         if (ui.playerConfirm === p.id) {
@@ -1018,7 +1119,7 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
       '<section class="field" role="radiogroup" aria-labelledby="l-variant"><h2 class="label" id="l-variant">Вариация</h2><div class="variants">' + variants + '</div></section>' +
       '<section class="field"><label class="label" for="g-date">Дата</label><input class="input" type="date" id="g-date" value="' + esc(form.date) + '"></section>' +
       '<section class="field" role="group" aria-labelledby="l-players"><h2 class="label" id="l-players">Участники и взносы</h2>' +
-      '<p class="hint">Нажмите на ник, чтобы добавить игрока, и впишите его взнос. Кнопки +100 и +200 прибавляют к взносу докупку.</p>' +
+      '<p class="hint">Нажмите на ник, чтобы добавить игрока: ему сразу ставится вход ' + ENTRY_BUYIN + '. Кнопки +100 и +200 — одиночный и двойной докуп.</p>' +
       '<div class="pchips" id="g-chips"></div>' +
       '<div class="quick-add"><label class="sr-only" for="g-new-player">Ник нового игрока</label>' +
       '<input class="input" id="g-new-player" maxlength="' + MAX_NICK + '" placeholder="Нет в списке? Новый ник" enterkeyhint="done" autocapitalize="off" spellcheck="false">' +
@@ -1026,9 +1127,19 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
       '<p class="field-msg" id="g-new-msg" role="status" style="margin:0;min-height:0"></p>' +
       '<div class="buyins" id="g-buyins"></div>' +
       '<div class="totals"><div><span class="label">Игроков</span><strong class="num" id="g-count">0</strong></div>' +
-      '<div><span class="label">Банк</span><strong class="num" id="g-pot-total">—</strong></div></div></section>' +
-      '<section class="field" role="group" aria-labelledby="l-places"><h2 class="label" id="l-places">Призовые места</h2>' +
+      '<div><span class="label">Банк</span><strong class="num" id="g-pot-total">—</strong></div>' +
+      '<div><span class="label">Пул очков</span><strong class="num" id="g-pool-total">—</strong></div></div></section>' +
+      '<section class="field" role="group" aria-labelledby="l-places"><h2 class="label" id="l-places">Места</h2>' +
+      '<p class="hint">Призовые места обязательны. Места до 6-го можно не заполнять, но они дают очки рейтинга. ' +
+      'Каждому участнику ещё +' + POINTS.participation + ' очков за игру.</p>' +
       '<div class="places" id="g-places"></div></section>' +
+      '<section class="field" role="group" aria-labelledby="l-ko"><h2 class="label" id="l-ko">Нокауты <span class="opt">необязательно</span></h2>' +
+      '<p class="hint">За каждый нокаут выбивший получает +' + POINTS.knockout + ' очков.</p>' +
+      '<div class="ko-add"><label class="sr-only" for="g-ko-by">Кто выбил</label><select class="select" id="g-ko-by" data-ko="by"></select>' +
+      '<label class="sr-only" for="g-ko-out">Кого выбил</label><select class="select" id="g-ko-out" data-ko="out"></select>' +
+      '<button type="button" class="btn add ko-plus" data-action="ko-add" aria-label="Добавить нокаут">+</button></div>' +
+      '<p class="field-msg" id="g-ko-msg" role="status" style="margin:0;min-height:0"></p>' +
+      '<ol class="ko-list" id="g-ko-list"></ol></section>' +
       '<p class="form-error" id="g-error" role="alert"></p>' +
       '<button class="btn primary big" type="submit" id="g-save">Сохранить игру</button>' +
       '</form>';
@@ -1043,6 +1154,7 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
     renderBuyins();
     renderTotals();
     renderPlaces();
+    renderKnockouts();
   }
   function renderChips() {
     const box = $('#g-chips');
@@ -1073,32 +1185,60 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
     const pot = formPot();
     $('#g-count').textContent = liveParticipants().length;
     $('#g-pot-total').innerHTML = pot > 0 ? fmtMoney(pot) : '—';
+    $('#g-pool-total').textContent = pot > 0 ? moneyFmt.format(placePoints(pot, 1).pool) : '—';
   }
+  // Prize places first (required), then further places up to the 6th (optional, they score rating points).
   function renderPlaces() {
     const v = VARIANTS[form.variant];
     const box = $('#g-places');
-    if (box.dataset.variant !== v.id) {
-      box.innerHTML = v.payouts.map((p, i) =>
+    const live = liveParticipants();
+    const rows = Math.max(v.payouts.length, Math.min(POINTS.shares.length, live.length));
+    const key = v.id + ':' + rows;
+    if (box.dataset.key !== key) {
+      box.innerHTML = Array.from({ length: rows }, (_, i) =>
         '<div class="place-row"><span class="place p' + (i + 1) + '" aria-hidden="true">' + (i + 1) + '</span>' +
         '<label class="sr-only" for="g-place-' + i + '">' + (i + 1) + ' место</label>' +
         '<select class="select" id="g-place-' + i + '" data-place="' + i + '"></select>' +
-        '<span class="place-sum"><span class="amt" id="g-amt-' + i + '">—</span><span class="pct">' + Math.round(p * 100) + '% банка</span></span></div>').join('');
-      box.dataset.variant = v.id;
+        '<span class="place-sum">' + (i < v.payouts.length ? '<span class="amt" id="g-amt-' + i + '">—</span>' : '') +
+        '<span class="pct" id="g-pts-' + i + '">—</span></span></div>').join('');
+      box.dataset.key = key;
     }
-    const live = liveParticipants();
     const liveSet = new Set(live);
-    form.places = v.payouts.map((_, i) => (liveSet.has(form.places[i]) ? form.places[i] : ''));
+    form.places = Array.from({ length: rows }, (_, i) => (liveSet.has(form.places[i]) ? form.places[i] : ''));
     const opts = live.map((id) => ({ id, name: playerName(id) })).sort(byName);
     const pot = formPot();
     const prizes = pot > 0 ? splitPrizes(pot, v.payouts) : null;
-    v.payouts.forEach((_, i) => {
+    const pts = pot > 0 ? placePoints(pot, live.length).pts : [];
+    for (let i = 0; i < rows; i++) {
       const sel = $('#g-place-' + i);
       const taken = new Set(form.places.filter((x, j) => x && j !== i));
-      sel.innerHTML = '<option value="">' + (opts.length ? (i + 1) + ' место: выберите' : 'Сначала отметьте участников') + '</option>' +
+      const hint = !opts.length ? 'Сначала отметьте участников'
+        : i < v.payouts.length ? (i + 1) + ' место: выберите' : (i + 1) + ' место: можно пропустить';
+      sel.innerHTML = '<option value="">' + hint + '</option>' +
         opts.map((o) => '<option value="' + esc(o.id) + '"' + (taken.has(o.id) ? ' disabled' : '') + (form.places[i] === o.id ? ' selected' : '') + '>' + esc(o.name) + '</option>').join('');
       sel.disabled = !opts.length;
-      $('#g-amt-' + i).innerHTML = prizes ? fmtMoney(prizes[i]) : '—';
-    });
+      if (i < v.payouts.length) $('#g-amt-' + i).innerHTML = prizes ? fmtMoney(prizes[i]) : '—';
+      $('#g-pts-' + i).textContent = pts[i] ? '+' + fmtPoints(pts[i]) : '—';
+    }
+  }
+  function renderKnockouts() {
+    const live = liveParticipants();
+    const liveSet = new Set(live);
+    form.knockouts = form.knockouts.filter((k) => liveSet.has(k.by) && liveSet.has(k.out));
+    if (!liveSet.has(form.koBy)) form.koBy = '';
+    if (!liveSet.has(form.koOut)) form.koOut = '';
+    const opts = live.map((id) => ({ id, name: playerName(id) })).sort(byName);
+    const fill = (sel, first, value, other) => {
+      sel.innerHTML = '<option value="">' + first + '</option>' + opts.map((o) =>
+        '<option value="' + esc(o.id) + '"' + (o.id === other ? ' disabled' : '') + (o.id === value ? ' selected' : '') + '>' + esc(o.name) + '</option>').join('');
+      sel.disabled = opts.length < 2;
+    };
+    fill($('#g-ko-by'), 'Кто выбил', form.koBy, form.koOut);
+    fill($('#g-ko-out'), 'Кого выбил', form.koOut, form.koBy);
+    $('#g-ko-list').innerHTML = form.knockouts.map((k, i) =>
+      '<li><span class="ko-n">' + (i + 1) + '.</span><span class="nick">' + esc(playerName(k.by)) + '</span>' +
+      '<span class="ko-verb">выбил</span><span class="nick">' + esc(playerName(k.out)) + '</span>' +
+      '<button class="icon-btn" type="button" data-action="ko-remove" data-index="' + i + '" aria-label="Удалить нокаут ' + (i + 1) + '">' + ICON_X + '</button></li>').join('');
   }
   function validateForm(v, pot) {
     const live = liveParticipants();
@@ -1109,8 +1249,9 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
     const missing = live.filter((id) => !(buyInOf(id) > 0)).map((id) => playerName(id));
     if (missing.length) return 'Впишите взнос для: ' + missing.join(', ') + '.';
     if (!(pot > 0)) return 'Впишите взносы игроков.';
-    if (form.places.some((x) => !x)) return 'Выберите игроков на все призовые места.';
-    if (new Set(form.places).size !== form.places.length) return 'Один игрок не может занять два места.';
+    if (form.places.slice(0, v.payouts.length).some((x) => !x)) return 'Выберите игроков на все призовые места.';
+    const filled = form.places.filter(Boolean);
+    if (new Set(filled).size !== filled.length) return 'Один игрок не может занять два места.';
     return '';
   }
   async function saveGame() {
@@ -1126,6 +1267,9 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
     const names = {};
     const buyIns = {};
     live.forEach((id) => { names[id] = playerName(id); buyIns[id] = buyInOf(id); });
+    const liveSet = new Set(live);
+    const places = form.places.slice();
+    while (places.length > v.payouts.length && !places[places.length - 1]) places.pop(); // drop unfilled optional places at the end
     const body = {
       variant: v.id,
       variantTitle: v.title,
@@ -1137,7 +1281,8 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
       payouts: v.payouts.slice(),
       prizes: splitPrizes(pot, v.payouts),
       participants: live,
-      places: form.places.slice(),
+      places,
+      knockouts: form.knockouts.filter((k) => liveSet.has(k.by) && liveSet.has(k.out)).map((k) => ({ by: k.by, out: k.out })),
       names,
       createdAt: Date.now(),
     };
@@ -1228,6 +1373,11 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
       }
       case 'ask-delete-game': ui.confirm = id; updateGames(); focusPin(id); break;
       case 'ask-delete-player': ui.playerConfirm = id; updateRating(); focusPin(id); break;
+      case 'rating-sort':
+        ui.ratingSort = ['profit', 'points'].includes(t.dataset.sort) ? t.dataset.sort : 'won';
+        try { localStorage.setItem(SORT_KEY, ui.ratingSort); } catch (e) { /* storage blocked */ }
+        updateRating();
+        break;
       case 'cancel-confirm': ui.confirm = null; ui.playerConfirm = null; render(); break;
       case 'confirm-delete-game': {
         const g = state.games.find((x) => x.id === id);
@@ -1257,12 +1407,30 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
       }
       case 'toggle-participant': {
         const i = form.participants.indexOf(id);
-        if (i >= 0) form.participants.splice(i, 1); else form.participants.push(id);
+        if (i >= 0) form.participants.splice(i, 1);
+        else {
+          form.participants.push(id);
+          if (!(buyInOf(id) > 0)) form.buyIns[id] = String(ENTRY_BUYIN);
+        }
         t.setAttribute('aria-pressed', String(i < 0));
         $('#g-error').textContent = '';
-        renderBuyins(); renderTotals(); renderPlaces();
+        renderBuyins(); renderTotals(); renderPlaces(); renderKnockouts();
         break;
       }
+      case 'ko-add': {
+        const msg = $('#g-ko-msg');
+        if (!form.koBy || !form.koOut) { msg.textContent = 'Выберите, кто выбил и кого.'; break; }
+        if (form.koBy === form.koOut) { msg.textContent = 'Игрок не может выбить сам себя.'; break; }
+        form.knockouts.push({ by: form.koBy, out: form.koOut });
+        form.koOut = '';
+        msg.textContent = '';
+        renderKnockouts();
+        break;
+      }
+      case 'ko-remove':
+        form.knockouts.splice(Number(t.dataset.index), 1);
+        renderKnockouts();
+        break;
       case 'buyin-add': {
         form.buyIns[id] = String(Math.min(buyInOf(id) + Number(t.dataset.amount || 0), 999999999));
         const inp = document.getElementById('bi-' + id);
@@ -1281,6 +1449,7 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
     const id = await addPlayerFromInput(input, $('#g-new-msg'));
     if (!id) return;
     if (!form.participants.includes(id)) form.participants.push(id);
+    if (!(buyInOf(id) > 0)) form.buyIns[id] = String(ENTRY_BUYIN);
     if ($('#game-form')) { updateNew(); input.focus(); }
   }
 
@@ -1337,6 +1506,10 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
       form.places[+el.dataset.place] = el.value;
       $('#g-error').textContent = '';
       renderPlaces();
+    } else if (el.dataset && el.dataset.ko) {
+      if (el.dataset.ko === 'by') form.koBy = el.value; else form.koOut = el.value;
+      $('#g-ko-msg').textContent = '';
+      renderKnockouts();
     }
   });
 
