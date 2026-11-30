@@ -258,7 +258,7 @@ main { padding-block: 20px calc(var(--nav-h) + 48px + env(safe-area-inset-bottom
 .pts { font-family: var(--font-num); font-weight: 700; white-space: nowrap; }
 .players.by-points .bal { padding-right: 0; }
 /* Places 4-6 (rating points only, no prize) */
-.p4, .p5, .p6 { background: var(--surface-2); color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line); }
+.place.p4, .place.p5, .place.p6 { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink-2); }
 .label .opt { margin-left: 6px; font-weight: 500; letter-spacing: 0; text-transform: none; opacity: .8; }
 /* Knockouts */
 .ko-add { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 48px; gap: 6px; }
@@ -357,7 +357,7 @@ main { padding-block: 20px calc(var(--nav-h) + 48px + env(safe-area-inset-bottom
 .game-table td { padding: 7px 0 7px 10px; border-top: 1px dashed var(--line); text-align: right; white-space: nowrap; font-family: var(--font-num); }
 .game-table th:first-child, .game-table td:first-child { padding-left: 0; text-align: left; }
 .game-table td:first-child { width: 100%; max-width: 0; overflow: hidden; text-overflow: ellipsis; font-family: var(--font-body); }
-.game-table td .place { vertical-align: -0.2em; margin-right: 4px; }
+.game-table td .place { vertical-align: middle; position: relative; top: -1px; margin-right: 4px; }
 .game-table .pts-cell { font-weight: 700; }
 .ledger { list-style: none; margin: 0; padding: 0; display: grid; }
 .ledger li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 2px; border-bottom: 1px dashed var(--line); }
@@ -1001,12 +1001,14 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
         '<span class="nick">' + esc(playerName(id, g)) + '</span>' +
         '<span class="pct">' + Math.round((payouts[i] || 0) * 100) + '%</span>' +
         '<span class="amt">' + fmtMoney(prizes[i]) + '</span></li>').join('') + '</ol>';
-      // One table for everyone who played: place badge, buy-in and rating points, highest points first.
+      // One table for everyone who played: place badge, buy-in and rating points. Recorded places come first
+      // in place order (1, 2, 3, 4...), then the rest by points.
       const gp = gamePoints(g);
+      const rankOf = (r) => (r.place >= 0 ? r.place : 1000);
       const ptRows = (g.participants || []).map((pid) => ({
         pid, n: gp.total[pid] || 0, place: places.indexOf(pid), name: playerName(pid, g),
         buyIn: g.buyIns && typeof g.buyIns[pid] === 'number' ? g.buyIns[pid] : null,
-      })).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, 'ru'));
+      })).sort((a, b) => rankOf(a) - rankOf(b) || b.n - a.n || a.name.localeCompare(b.name, 'ru'));
       h += '<div><p class="sub-label">Участники · ' + ptRows.length + (guests ? ' + ' + guests + ' без ника' : '') +
         ' · пул очков ' + moneyFmt.format(gp.pool) + '</p>' +
         '<table class="game-table"><thead><tr><th scope="col">Игрок</th><th scope="col">Взнос</th><th scope="col">Очки</th></tr></thead><tbody>' +
