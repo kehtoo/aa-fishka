@@ -359,6 +359,96 @@ main { padding-block: 20px calc(var(--nav-h) + 48px + env(safe-area-inset-bottom
 .game-table td:first-child { width: 100%; max-width: 0; overflow: hidden; text-overflow: ellipsis; font-family: var(--font-body); }
 .game-table td .place { vertical-align: middle; position: relative; top: -1px; margin-right: 4px; }
 .game-table .pts-cell { font-weight: 700; }
+.game-table td.pos { color: var(--felt); }
+.game-table td.neg { color: var(--red); }
+.game-table .muted { color: var(--ink-2); font-size: 13px; margin-left: 4px; }
+/* Links to player profiles */
+.nick-link { color: inherit; text-decoration: none; }
+.nick-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.player[data-action="open-player"] { cursor: pointer; }
+.player[data-action="open-player"]:hover .nick-link { text-decoration: underline; text-underline-offset: 3px; }
+/* Player profile */
+.back { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 12px; color: var(--ink-2); text-decoration: none; font-weight: 600; font-size: 15px; }
+.profile-head { margin-bottom: 18px; }
+.profile-head .view-title { overflow-wrap: anywhere; }
+.profile-sub { margin: 6px 0 0; color: var(--ink-2); font-size: 14px; }
+.stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 22px; }
+@media (min-width: 600px) { .stat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.stat { min-width: 0; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.stat dt { font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-2); }
+.stat dd { margin: 6px 0 0; font: 700 20px/1.15 var(--font-num); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stat dd small { margin-left: 6px; font: 500 13px var(--font-body); color: var(--ink-2); }
+.stat.main { background: var(--felt-soft); border-color: transparent; }
+.stat.pos dd { color: var(--felt); }
+.stat.neg dd { color: var(--red); }
+.profile-block { margin-bottom: 22px; }
+.medals.big { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 15px; }
+.medals.big .medal { gap: 6px; }
+.place.wide { width: auto; padding: 0 7px; border-radius: 999px; font-size: 12px; }
+/* Achievements */
+.ach-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+@media (min-width: 600px) { .ach-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.ach { display: flex; gap: 10px; align-items: flex-start; min-width: 0; padding: 12px; background: var(--surface); border: 1px dashed var(--line); border-radius: 12px; }
+.ach.done { background: var(--felt-soft); border: 1px solid transparent; }
+.ach-icon {
+  flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
+  background: var(--surface-2); color: var(--ink-2); font-size: 17px; line-height: 1;
+}
+.ach.done .ach-icon { background: var(--felt); color: var(--chip-stripe); box-shadow: 0 0 0 2px var(--gold); }
+.ach-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.ach-body b { font-weight: 700; font-size: 14px; line-height: 1.25; }
+.ach:not(.done) .ach-body b { color: var(--ink-2); }
+.ach-desc { font-size: 12px; line-height: 1.3; color: var(--ink-2); }
+.ach-meta { margin-top: 2px; font: 500 12px/1 var(--font-num); color: var(--ink-2); }
+.ach.done .ach-meta { color: var(--felt); }
+.ach-bar { display: block; height: 4px; margin-top: 4px; border-radius: 2px; background: var(--surface-2); overflow: hidden; }
+.ach-bar span { display: block; height: 100%; background: var(--felt); border-radius: 2px; }
+/* Achievement tiers. Rare: gold frame. Legendary: diamond frame with a slow glow and a light sweep. */
+:root { --diamond-a: #BFF4FF; --diamond-b: #8FD3FF; --diamond-c: #E2CCFF; --diamond-ink: #14263D; }
+.ach.rare.done { background: linear-gradient(135deg, var(--felt-soft), color-mix(in srgb, var(--gold) 22%, var(--felt-soft))); border: 1px solid var(--gold); }
+.ach.rare.done .ach-icon { background: var(--gold); color: var(--on-medal); box-shadow: 0 0 0 2px var(--felt); }
+.ach.rare:not(.done) .ach-icon { color: var(--gold); }
+.ach.legendary { position: relative; overflow: hidden; }
+.ach.legendary.done {
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(135deg, var(--surface), color-mix(in srgb, var(--diamond-b) 14%, var(--surface))) padding-box,
+    linear-gradient(135deg, var(--diamond-a), #FFFFFF, var(--diamond-b), var(--diamond-c), var(--diamond-a)) border-box;
+  animation: diamond-glow 3.2s ease-in-out infinite;
+}
+.ach.legendary.done::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, .38) 48%, transparent 62%);
+  transform: translateX(-130%);
+  animation: diamond-sweep 4s ease-in-out infinite;
+}
+.ach.legendary.done .ach-icon {
+  background: linear-gradient(135deg, #FFFFFF, var(--diamond-a) 35%, var(--diamond-b) 60%, var(--diamond-c));
+  color: var(--diamond-ink);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, .6), 0 0 12px var(--diamond-b);
+}
+.ach.legendary.done .ach-meta { color: color-mix(in srgb, var(--diamond-b) 55%, var(--ink)); }
+.ach.legendary:not(.done) .ach-icon { color: var(--diamond-b); }
+@keyframes diamond-glow {
+  0%, 100% { box-shadow: 0 0 8px rgba(143, 211, 255, .35); }
+  50% { box-shadow: 0 0 20px rgba(191, 244, 255, .75), 0 0 36px rgba(226, 204, 255, .35); }
+}
+@keyframes diamond-sweep { 0% { transform: translateX(-130%); } 55%, 100% { transform: translateX(130%); } }
+/* Rare hands in the form and in game details */
+.hand-badge { flex: none; padding: 4px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--surface-2); color: var(--ink); }
+.hand-quads .hand-badge { background: var(--silver); color: var(--on-medal); }
+.hand-straightflush .hand-badge { background: var(--bronze); color: var(--on-medal); }
+.hand-royal .hand-badge { background: var(--gold); color: var(--on-medal); }
+.hand-pts { font-family: var(--font-num); font-weight: 700; color: var(--felt); white-space: nowrap; }
+.ko-list .hand-row .icon-btn { margin-left: 0; }
+.ko-list .hand-pts { margin-left: auto; }
+.ach-more { margin-top: 10px; }
+.ach-more summary { cursor: pointer; padding: 10px 0; color: var(--ink-2); font-weight: 600; font-size: 14px; }
+.ach-more[open] summary { margin-bottom: 4px; }
+.ko-facts { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 15px; }
+.ko-facts li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 12px; background: var(--surface-2); border-radius: 10px; }
+.ko-facts li span:first-child { color: var(--ink-2); }
+.ko-facts li span:last-child { font-weight: 600; white-space: nowrap; }
 .ledger { list-style: none; margin: 0; padding: 0; display: grid; }
 .ledger li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 2px; border-bottom: 1px dashed var(--line); }
 .ledger li:last-child { border-bottom: 0; }
@@ -569,6 +659,50 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
     participation: 50,                            // to everyone who played
   };
   const ENTRY_BUYIN = 200; // set automatically when a player is added to a game
+  // Rare hands marked by hand when a game is recorded; each gives rating points to the player who made it.
+  const HANDS = [
+    { id: 'quads', title: 'Каре', points: 300 },
+    { id: 'straightflush', title: 'Стрит-флеш', points: 1000 },
+    { id: 'royal', title: 'Флеш-рояль', points: 5000 },
+  ];
+  const handById = (id) => HANDS.find((x) => x.id === id);
+
+  /* ---------- achievements ---------- */
+  // Worked out from the saved games every time the profile opens, so old games count too.
+  // `goal` marks a counter achievement: its progress is shown while it is not yet earned.
+  // Each group has its own suit-like sign on the badge.
+  const ACH_GROUPS = { play: '♣︎', win: '♛︎', prize: '★︎', ko: '♠︎', money: '♦︎', style: '♥︎', hand: '✦︎' };
+  const ACHIEVEMENTS = [
+    { id: 'games1', group: 'play', title: 'Первая раздача', desc: 'Сыграть первую игру', goal: 1, stat: 'played' },
+    { id: 'games10', group: 'play', title: 'Завсегдатай', desc: 'Сыграть 10 игр', goal: 10, stat: 'played' },
+    { id: 'games25', group: 'play', title: 'Ветеран стола', desc: 'Сыграть 25 игр', goal: 25, stat: 'played' },
+    { id: 'games50', group: 'play', tier: 'rare', title: 'Легенда клуба', desc: 'Сыграть 50 игр', goal: 50, stat: 'played' },
+    { id: 'win1', group: 'win', title: 'Первая победа', desc: 'Занять 1-е место', goal: 1, stat: 'wins' },
+    { id: 'win3', group: 'win', title: 'Хет-трик', desc: 'Выиграть 3 игры', goal: 3, stat: 'wins' },
+    { id: 'win10', group: 'win', tier: 'rare', title: 'Король стола', desc: 'Выиграть 10 игр', goal: 10, stat: 'wins' },
+    { id: 'podium', group: 'win', title: 'Полный пьедестал', desc: 'Побывать 1-м, 2-м и 3-м', goal: 3, stat: 'podium' },
+    { id: 'itm1', group: 'prize', title: 'В деньгах', desc: 'Впервые попасть в призы', goal: 1, stat: 'itm' },
+    { id: 'itm3', group: 'prize', title: 'Стабильность', desc: '3 игры подряд в призах', goal: 3, stat: 'bestStreak' },
+    { id: 'itm5', group: 'prize', title: 'Железный', desc: '5 игр подряд в призах', goal: 5, stat: 'bestStreak' },
+    { id: 'bubble', group: 'prize', title: 'Пузырь', desc: 'Занять место сразу за призовыми' },
+    { id: 'ko1', group: 'ko', title: 'Первый скальп', desc: 'Сделать первый нокаут', goal: 1, stat: 'kos' },
+    { id: 'ko3game', group: 'ko', title: 'Мясорубка', desc: '3 нокаута в одной игре', goal: 3, stat: 'bestKoGame' },
+    { id: 'ko25', group: 'ko', title: 'Охотник за головами', desc: 'Сделать 25 нокаутов', goal: 25, stat: 'kos' },
+    { id: 'ko75', group: 'ko', tier: 'rare', title: 'Палач', desc: 'Сделать 75 нокаутов', goal: 75, stat: 'kos' },
+    { id: 'revenge', group: 'ko', title: 'Месть', desc: 'Выбить того, кто раньше выбивал тебя' },
+    { id: 'plus', group: 'money', title: 'В плюсе', desc: 'Выйти в общий плюс по профиту' },
+    { id: 'bigwin', group: 'money', title: 'Крупный куш', desc: 'Выиграть 3 000 за одну игру', goal: 3000, stat: 'bestPrize' },
+    { id: 'bankroll', group: 'money', tier: 'rare', title: 'Банкролл', desc: 'Набрать 10 000 призовых', goal: 10000, stat: 'won' },
+    { id: 'rock', group: 'style', title: 'Скала', desc: 'Выиграть без докупов' },
+    { id: 'phoenix', group: 'style', title: 'Феникс', desc: 'Попасть в призы после двух и более докупов' },
+    { id: 'sponsor', group: 'style', title: 'Спонсор вечера', desc: 'Внести в игре больше всех' },
+    { id: 'hand-quads', group: 'hand', title: 'Каре', desc: 'Собрать каре' },
+    { id: 'hand-straightflush', group: 'hand', title: 'Стрит-флеш', desc: 'Собрать стрит-флеш' },
+    { id: 'hand-royal', group: 'hand', tier: 'legendary', title: 'Королевская удача', desc: 'Собрать флеш-рояль' },
+    { id: 'quads10', group: 'hand', tier: 'rare', title: 'Каре-машина', desc: 'Собрать 10 каре', goal: 10, stat: 'quads' },
+    { id: 'sflush4', group: 'hand', tier: 'rare', title: 'Мастер стрит-флеша', desc: 'Собрать 4 стрит-флеша', goal: 4, stat: 'straightflush' },
+    { id: 'collector', group: 'hand', tier: 'legendary', title: 'Коллекционер', desc: 'Собрать каре, стрит-флеш и флеш-рояль', goal: 3, stat: 'handTypes' },
+  ];
 
   /* ---------- shared database for the self-hosted version ---------- */
   // Paste the firebaseConfig object from the Firebase console here. While it is null, the self-hosted
@@ -616,7 +750,7 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
   let fb = null; // Firebase Firestore (self-hosted version)
 
   function freshForm() {
-    return { variant: VARIANT_ORDER[0], date: todayISO(), participants: [], buyIns: {}, places: [], knockouts: [], koBy: '', koOut: '' };
+    return { variant: VARIANT_ORDER[0], date: todayISO(), participants: [], buyIns: {}, places: [], knockouts: [], koBy: '', koOut: '', hands: [], handBy: '', handId: '' };
   }
 
   /* ---------- helpers ---------- */
@@ -677,6 +811,7 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
     (g.places || []).slice(0, pts.length).forEach((id, i) => add(id, pts[i]));
     (g.participants || []).forEach((id) => add(id, POINTS.participation));
     (g.knockouts || []).forEach((k) => add(k && k.by, POINTS.knockout));
+    (g.hands || []).forEach((x) => { const hd = x && handById(x.hand); if (hd) add(x.player, hd.points); });
     return { pool, total };
   }
   const variantOf = (g) => VARIANTS[g.variant] || { id: g.variant, title: g.variantTitle || 'Игра', short: 'Игра', payouts: g.payouts || [] };
@@ -716,6 +851,92 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
       });
     }
     return stats;
+  }
+  // Rating order used by the "points" view and by the profile's rating position.
+  function pointsOrder(stats) {
+    return state.players.map((p) => ({ p, s: stats.get(p.id) }))
+      .sort((a, b) => (b.s.played > 0) - (a.s.played > 0) || b.s.points - a.s.points || b.s.won - a.s.won ||
+        b.s.played - a.s.played || byName(a.p, b.p));
+  }
+  // Goes through the player's games from the oldest, noting the date each achievement was first earned
+  // and the counters behind the progress of the ones not earned yet.
+  function playerAchievements(id, pr) {
+    const got = {};
+    const mark = (key, date) => { if (!got[key]) got[key] = date || ''; };
+    const c = { played: 0, wins: 0, podium: 0, itm: 0, bestStreak: 0, kos: 0, bestKoGame: 0, bestPrize: 0, won: 0,
+      quads: 0, straightflush: 0, royal: 0, handTypes: 0 }; // rare hands: counts per hand id, and how many kinds
+    const seenPlaces = new Set();
+    const knockedMe = new Set();
+    let streak = 0;
+    let paid = 0;
+    for (const x of [...pr.games].reverse()) {
+      const g = x.g;
+      const date = g.date;
+      c.played++;
+      const prizeCount = (g.prizes || g.payouts || []).length;
+      if (x.place === 1) c.wins++;
+      if (x.place && x.place <= 3) { seenPlaces.add(x.place); c.podium = seenPlaces.size; }
+      if (x.prize > 0) { c.itm++; streak++; c.bestStreak = Math.max(c.bestStreak, streak); } else streak = 0;
+      if (x.place && prizeCount && x.place === prizeCount + 1) mark('bubble', date);
+      let koHere = 0;
+      for (const k of g.knockouts || []) {
+        if (!k || !k.by || !k.out) continue;
+        if (k.by === id) {
+          c.kos++;
+          koHere++;
+          if (knockedMe.has(k.out)) mark('revenge', date);
+        }
+        if (k.out === id) knockedMe.add(k.by); // knockouts are stored in the order they happened
+      }
+      c.bestKoGame = Math.max(c.bestKoGame, koHere);
+      c.bestPrize = Math.max(c.bestPrize, x.prize);
+      c.won += x.prize;
+      paid += x.buyIn;
+      if (c.won - paid > 0) mark('plus', date);
+      if (x.place === 1 && x.buyIn <= ENTRY_BUYIN) mark('rock', date);
+      if (x.prize > 0 && x.buyIn >= ENTRY_BUYIN + 200) mark('phoenix', date);
+      if (g.buyIns) {
+        const amounts = Object.values(g.buyIns).filter((v) => typeof v === 'number');
+        if (amounts.length > 1 && x.buyIn === Math.max(...amounts) && x.buyIn > Math.min(...amounts)) mark('sponsor', date);
+      }
+      for (const hd of g.hands || []) {
+        if (!hd || hd.player !== id || !handById(hd.hand)) continue;
+        mark('hand-' + hd.hand, date);
+        c[hd.hand]++;
+        c.handTypes = HANDS.filter((x) => c[x.id] > 0).length;
+      }
+      for (const a of ACHIEVEMENTS) if (a.goal && c[a.stat] >= a.goal) mark(a.id, date);
+    }
+    return ACHIEVEMENTS.map((a) => ({ ...a, earned: a.id in got, date: got[a.id] || '', current: a.goal ? Math.min(c[a.stat] || 0, a.goal) : 0 }));
+  }
+  // Everything the profile page shows about one player, game by game.
+  function playerProfile(id) {
+    const games = [];
+    const victims = {};
+    const hunters = {};
+    let knockouts = 0;
+    let knockedOut = 0;
+    for (const g of sortedGames()) {
+      if (!(g.participants || []).includes(id)) continue;
+      const idx = (g.places || []).indexOf(id);
+      const even = g.playersCount > 0 ? (g.pot || 0) / g.playersCount : 0;
+      const buyIn = g.buyIns && typeof g.buyIns[id] === 'number' ? g.buyIns[id] : even;
+      const prize = idx >= 0 ? ((g.prizes || [])[idx] || 0) : 0;
+      const kos = (g.knockouts || []).filter((k) => k && k.by && k.out);
+      kos.forEach((k) => {
+        if (k.by === id) { knockouts++; victims[k.out] = (victims[k.out] || 0) + 1; }
+        if (k.out === id) { knockedOut++; hunters[k.by] = (hunters[k.by] || 0) + 1; }
+      });
+      games.push({ g, place: idx >= 0 ? idx + 1 : null, buyIn, prize, points: gamePoints(g).total[id] || 0 });
+    }
+    const top = (m) => Object.keys(m).reduce((best, k) => (!best || m[k] > best.n ? { id: k, n: m[k] } : best), null);
+    return {
+      games, knockouts, knockedOut,
+      itm: games.filter((x) => x.prize > 0).length,
+      deep: games.filter((x) => x.place && x.place > 3).length,
+      favVictim: top(victims),
+      nemesis: top(hunters),
+    };
   }
 
   let toastTimer = 0;
@@ -771,10 +992,12 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
     if (state.mode === 'firebase') return settleSoon(fb.fs.setDoc(fb.fs.doc(fb.db, col, id), body));
     return cloudWrite(() => db.collection(col).doc(id).set(body));
   }
-  // The site never erases shared Firebase data: a deleted record is only hidden and can be restored in the Firebase console.
+  // The site never erases shared data: "delete" only marks a record as hidden (deleted: true), so it can be
+  // brought back by removing that field (in the Firebase console for the self-hosted site).
   function remoteRemove(col, id) {
-    if (state.mode === 'firebase') return settleSoon(fb.fs.updateDoc(fb.fs.doc(fb.db, col, id), { deleted: true, deletedAt: Date.now() }));
-    return cloudWrite(() => db.collection(col).doc(id).delete());
+    const hide = { deleted: true, deletedAt: Date.now() };
+    if (state.mode === 'firebase') return settleSoon(fb.fs.updateDoc(fb.fs.doc(fb.db, col, id), hide));
+    return cloudWrite(() => db.collection(col).doc(id).update(hide));
   }
   function localChange(key, next) {
     const prev = state[key];
@@ -1014,7 +1237,8 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
         '<table class="game-table"><thead><tr><th scope="col">Игрок</th><th scope="col">Взнос</th><th scope="col">Очки</th></tr></thead><tbody>' +
         ptRows.map((r) => '<tr><td>' +
           (r.place >= 0 && r.place < POINTS.shares.length ? '<span class="place sm p' + (r.place + 1) + '" aria-label="' + (r.place + 1) + ' место">' + (r.place + 1) + '</span> ' : '') +
-          esc(r.name) + '</td><td>' + (r.buyIn != null ? fmtMoney(r.buyIn) : '—') + '</td>' +
+          (playerById.has(r.pid) ? '<a class="nick-link" href="#p-' + esc(r.pid) + '">' + esc(r.name) + '</a>' : esc(r.name)) +
+          '</td><td>' + (r.buyIn != null ? fmtMoney(r.buyIn) : '—') + '</td>' +
           '<td class="pts-cell">' + moneyFmt.format(r.n) + '</td></tr>').join('') +
         '</tbody></table></div>';
       const kos = (g.knockouts || []).filter((k) => k && k.by && k.out);
@@ -1022,6 +1246,12 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
         h += '<div><p class="sub-label">Нокауты · ' + kos.length + '</p><ol class="ko-list static">' +
           kos.map((k, i) => '<li><span class="ko-n">' + (i + 1) + '.</span><span class="nick">' + esc(playerName(k.by, g)) + '</span>' +
             '<span class="ko-verb">выбил</span><span class="nick">' + esc(playerName(k.out, g)) + '</span></li>').join('') + '</ol></div>';
+      }
+      const hds = (g.hands || []).filter((x) => x && x.player && handById(x.hand));
+      if (hds.length) {
+        h += '<div><p class="sub-label">Комбинации · ' + hds.length + '</p><ol class="ko-list static">' +
+          hds.map((x) => { const hd = handById(x.hand); return '<li class="hand-row hand-' + hd.id + '"><span class="hand-badge">' + esc(hd.title) + '</span>' +
+            '<span class="nick">' + esc(playerName(x.player, g)) + '</span><span class="hand-pts">+' + moneyFmt.format(hd.points) + '</span></li>'; }).join('') + '</ol></div>';
       }
       if (state.canWrite) {
         h += '<div class="game-actions">' + (ui.confirm === g.id
@@ -1080,9 +1310,9 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
       '<ul class="players' + (byProfit ? ' by-profit' : '') + (byPoints ? ' by-points' : '') + '">' + rows.map(({ p, s }, i) => {
       const canDelete = state.canWrite && s.played === 0 && !(s.places[0] + s.places[1] + s.places[2]);
       const bal = s.won - s.paid;
-      let h = '<li class="player' + (canDelete ? ' can-delete' : '') + '">' +
+      let h = '<li class="player' + (canDelete ? ' can-delete' : '') + '" data-action="open-player" data-id="' + esc(p.id) + '">' +
         '<span class="rank">' + (i + 1) + '</span>' +
-        '<div class="player-main"><span class="nick">' + esc(p.name) + '</span>' +
+        '<div class="player-main"><a class="nick nick-link" href="#p-' + esc(p.id) + '">' + esc(p.name) + '</a>' +
         '<span class="player-meta"><span>' + s.played + ' ' + plural(s.played, 'игра', 'игры', 'игр') + '</span>' +
         (s.places.some(Boolean)
           ? '<span class="medals">' + s.places.map((c, k) => c ? '<span class="medal" title="' + (k + 1) + ' место"><span class="place sm p' + (k + 1) + '">' + (k + 1) + '</span>×' + c + '</span>' : '').join('') + '</span>'
@@ -1101,6 +1331,88 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
       }
       return h + '</li>';
     }).join('') + '</ul>';
+  }
+
+  /* player profile */
+  function mountPlayer() { return '<div id="player-root"></div>'; }
+  function updatePlayer() {
+    const root = $('#player-root');
+    if (!root) return;
+    const back = '<a class="back" href="#rating">← Рейтинг</a>';
+    if (state.loading) { root.innerHTML = back + skeletonHTML(3); return; }
+    const p = playerById.get(ui.playerId);
+    if (!p) {
+      root.innerHTML = back + '<div class="empty"><h2>Игрок не найден</h2><p>Возможно, его удалили из списка.</p></div>';
+      return;
+    }
+    const stats = playerStats();
+    const s = stats.get(p.id);
+    const pr = playerProfile(p.id);
+    const rank = pointsOrder(stats).findIndex((r) => r.p.id === p.id) + 1;
+    const profit = Math.round(s.won - s.paid);
+    const first = pr.games.length ? pr.games[pr.games.length - 1].g.date : null;
+    const tile = (label, value, cls) => '<div class="stat' + (cls ? ' ' + cls : '') + '"><dt>' + label + '</dt><dd>' + value + '</dd></div>';
+    const pct = s.played ? Math.round(pr.itm / s.played * 100) : 0;
+
+    let h = back + '<div class="profile-head"><h1 class="view-title">' + esc(p.name) + '</h1>' +
+      '<p class="profile-sub">' + (s.played
+        ? rank + '-е место в рейтинге · ' + s.played + ' ' + plural(s.played, 'игра', 'игры', 'игр') + (first ? ' · играет с ' + esc(fmtDateLong(first)) : '')
+        : 'Пока не сыграл ни одной игры') + '</p></div>';
+    h += '<dl class="stat-grid">' +
+      tile('Очки рейтинга', moneyFmt.format(s.points), 'main') +
+      tile('Профит', fmtSigned(profit), profit > 0 ? 'pos' : profit < 0 ? 'neg' : '') +
+      tile('Призовые', fmtMoney(s.won)) +
+      tile('Взносы', fmtMoney(s.paid)) +
+      tile('В призах', pr.itm + '<small>из ' + s.played + (s.played ? ' · ' + pct + '%' : '') + '</small>') +
+      tile('Побед', String(s.places[0])) +
+      tile('Нокауты', String(pr.knockouts)) +
+      tile('Выбит', String(pr.knockedOut) + '<small>' + plural(pr.knockedOut, 'раз', 'раза', 'раз') + '</small>') +
+      '</dl>';
+    // Achievements: earned ones (oldest first), then the rest folded away with their progress.
+    const ach = playerAchievements(p.id, pr);
+    const tierRank = { legendary: 0, rare: 1 }; // the rarest earned achievements go first
+    const earned = ach.filter((a) => a.earned).sort((a, b) => (tierRank[a.tier] ?? 2) - (tierRank[b.tier] ?? 2) || String(a.date).localeCompare(String(b.date)));
+    const locked = ach.filter((a) => !a.earned).sort((a, b) => (b.goal ? b.current / b.goal : 0) - (a.goal ? a.current / a.goal : 0));
+    const achHTML = (a) => {
+      const d = parseISO(a.date);
+      const meta = a.earned
+        ? (d ? d.d + ' ' + MONTHS_SHORT[d.m] + ' ' + d.y : 'Получено')
+        : a.goal > 1 ? moneyFmt.format(a.current) + ' / ' + moneyFmt.format(a.goal) : 'Ещё не получено';
+      const bar = !a.earned && a.goal > 1 ? '<span class="ach-bar"><span style="width:' + Math.round(a.current / a.goal * 100) + '%"></span></span>' : '';
+      return '<li class="ach' + (a.earned ? ' done' : '') + (a.tier ? ' ' + a.tier : '') + '"><span class="ach-icon" aria-hidden="true">' + ACH_GROUPS[a.group] + '</span>' +
+        '<span class="ach-body"><b>' + esc(a.title) + '</b><span class="ach-desc">' + esc(a.desc) + '</span>' +
+        '<span class="ach-meta">' + meta + '</span>' + bar + '</span></li>';
+    };
+    // Shown at the very bottom of the profile, after the games.
+    const achBlock = '<div class="profile-block"><p class="sub-label">Достижения · ' + earned.length + ' из ' + ach.length + '</p>' +
+      (earned.length ? '<ul class="ach-grid">' + earned.map(achHTML).join('') + '</ul>' : '<p class="hint">Пока ни одного. Первое придёт с первой игрой.</p>') +
+      (locked.length ? '<details class="ach-more"><summary>Ещё не получены · ' + locked.length + '</summary><ul class="ach-grid">' + locked.map(achHTML).join('') + '</ul></details>' : '') +
+      '</div>';
+    if (s.played) {
+      h += '<div class="profile-block"><p class="sub-label">Места</p><span class="medals big">' +
+        s.places.map((c, k) => '<span class="medal"><span class="place p' + (k + 1) + '">' + (k + 1) + '</span>×' + c + '</span>').join('') +
+        '<span class="medal"><span class="place p4 wide">4–6</span>×' + pr.deep + '</span></span></div>';
+    }
+    if (pr.favVictim || pr.nemesis) {
+      h += '<div class="profile-block"><p class="sub-label">Нокауты</p><ul class="ko-facts">' +
+        (pr.favVictim ? '<li><span>Чаще всего выбивал</span><span><a class="nick-link" href="#p-' + esc(pr.favVictim.id) + '">' + esc(playerName(pr.favVictim.id)) + '</a> ×' + pr.favVictim.n + '</span></li>' : '') +
+        (pr.nemesis ? '<li><span>Чаще всего выбивал его</span><span><a class="nick-link" href="#p-' + esc(pr.nemesis.id) + '">' + esc(playerName(pr.nemesis.id)) + '</a> ×' + pr.nemesis.n + '</span></li>' : '') +
+        '</ul></div>';
+    }
+    if (pr.games.length) {
+      h += '<div class="profile-block"><p class="sub-label">Игры · ' + pr.games.length + '</p>' +
+        '<table class="game-table"><thead><tr><th scope="col">Игра</th><th scope="col">Место</th><th scope="col">Профит</th><th scope="col">Очки</th></tr></thead><tbody>' +
+        pr.games.map((x) => {
+          const d = parseISO(x.g.date);
+          const gp = Math.round(x.prize - x.buyIn);
+          return '<tr><td>' + esc(gameName(x.g)) + ' <span class="muted">' + (d ? d.d + ' ' + MONTHS_SHORT[d.m] : '') + '</span></td>' +
+            '<td>' + (x.place ? (x.place <= POINTS.shares.length ? '<span class="place sm p' + x.place + '">' + x.place + '</span>' : x.place) : '—') + '</td>' +
+            '<td class="' + (gp > 0 ? 'pos' : gp < 0 ? 'neg' : '') + '">' + fmtSigned(gp) + '</td>' +
+            '<td class="pts-cell">' + moneyFmt.format(x.points) + '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+    }
+    h += achBlock;
+    root.innerHTML = h;
   }
 
   /* new game */
@@ -1142,6 +1454,13 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
       '<button type="button" class="btn add ko-plus" data-action="ko-add" aria-label="Добавить нокаут">+</button></div>' +
       '<p class="field-msg" id="g-ko-msg" role="status" style="margin:0;min-height:0"></p>' +
       '<ol class="ko-list" id="g-ko-list"></ol></section>' +
+      '<section class="field" role="group" aria-labelledby="l-hands"><h2 class="label" id="l-hands">Комбинации <span class="opt">необязательно</span></h2>' +
+      '<p class="hint">' + HANDS.map((x) => esc(x.title) + ' +' + moneyFmt.format(x.points)).join(', ') + ' очков рейтинга.</p>' +
+      '<div class="ko-add"><label class="sr-only" for="g-hand-by">Кто собрал</label><select class="select" id="g-hand-by" data-hand="player"></select>' +
+      '<label class="sr-only" for="g-hand-id">Комбинация</label><select class="select" id="g-hand-id" data-hand="hand"></select>' +
+      '<button type="button" class="btn add ko-plus" data-action="hand-add" aria-label="Добавить комбинацию">+</button></div>' +
+      '<p class="field-msg" id="g-hand-msg" role="status" style="margin:0;min-height:0"></p>' +
+      '<ol class="ko-list" id="g-hand-list"></ol></section>' +
       '<p class="form-error" id="g-error" role="alert"></p>' +
       '<button class="btn primary big" type="submit" id="g-save">Сохранить игру</button>' +
       '</form>';
@@ -1157,6 +1476,7 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
     renderTotals();
     renderPlaces();
     renderKnockouts();
+    renderHands();
   }
   function renderChips() {
     const box = $('#g-chips');
@@ -1242,6 +1562,24 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
       '<span class="ko-verb">выбил</span><span class="nick">' + esc(playerName(k.out)) + '</span>' +
       '<button class="icon-btn" type="button" data-action="ko-remove" data-index="' + i + '" aria-label="Удалить нокаут ' + (i + 1) + '">' + ICON_X + '</button></li>').join('');
   }
+  function renderHands() {
+    const live = liveParticipants();
+    const liveSet = new Set(live);
+    form.hands = form.hands.filter((x) => liveSet.has(x.player));
+    if (!liveSet.has(form.handBy)) form.handBy = '';
+    const who = $('#g-hand-by');
+    who.innerHTML = '<option value="">Кто собрал</option>' + live.map((id) => ({ id, name: playerName(id) })).sort(byName).map((o) =>
+      '<option value="' + esc(o.id) + '"' + (o.id === form.handBy ? ' selected' : '') + '>' + esc(o.name) + '</option>').join('');
+    who.disabled = !live.length;
+    $('#g-hand-id').innerHTML = '<option value="">Комбинация</option>' + HANDS.map((x) =>
+      '<option value="' + x.id + '"' + (x.id === form.handId ? ' selected' : '') + '>' + esc(x.title) + '</option>').join('');
+    $('#g-hand-list').innerHTML = form.hands.map((x, i) => {
+      const hd = handById(x.hand);
+      return '<li class="hand-row hand-' + hd.id + '"><span class="hand-badge">' + esc(hd.title) + '</span><span class="nick">' + esc(playerName(x.player)) + '</span>' +
+        '<span class="hand-pts">+' + moneyFmt.format(hd.points) + '</span>' +
+        '<button class="icon-btn" type="button" data-action="hand-remove" data-index="' + i + '" aria-label="Удалить комбинацию ' + (i + 1) + '">' + ICON_X + '</button></li>';
+    }).join('');
+  }
   function validateForm(v, pot) {
     const live = liveParticipants();
     if (!v) return 'Выберите вариацию игры.';
@@ -1285,6 +1623,7 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
       participants: live,
       places,
       knockouts: form.knockouts.filter((k) => liveSet.has(k.by) && liveSet.has(k.out)).map((k) => ({ by: k.by, out: k.out })),
+      hands: form.hands.filter((x) => liveSet.has(x.player) && handById(x.hand)).map((x) => ({ player: x.player, hand: x.hand })),
       names,
       createdAt: Date.now(),
     };
@@ -1328,16 +1667,17 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
     }
   }
 
-  const MOUNT = { games: mountGames, rating: mountRating, new: mountNew };
-  const UPDATE = { games: updateGames, rating: updateRating, new: updateNew };
+  const MOUNT = { games: mountGames, rating: mountRating, new: mountNew, player: mountPlayer };
+  const UPDATE = { games: updateGames, rating: updateRating, new: updateNew, player: updatePlayer };
   function render() {
+    const navView = ui.view === 'player' ? 'rating' : ui.view; // a profile belongs to the rating tab
     document.querySelectorAll('[data-nav]').forEach((a) => {
-      if (a.dataset.nav === ui.view) a.setAttribute('aria-current', 'page');
+      if (a.dataset.nav === navView) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
     });
     document.body.classList.toggle('is-readonly', !state.canWrite);
     const view = $('#view');
-    const key = ui.view + ':' + (state.canWrite ? 'w' : 'r');
+    const key = ui.view + ':' + (ui.playerId || '') + ':' + (state.canWrite ? 'w' : 'r');
     if (view.dataset.mounted !== key) {
       view.innerHTML = MOUNT[ui.view]();
       view.dataset.mounted = key;
@@ -1347,16 +1687,19 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
   function routeFromHash() {
     let h = location.hash.replace('#', '');
     if (h === 'players') h = 'rating';
+    const m = /^p-([A-Za-z0-9]+)$/.exec(h); // player profile: #p-<player id>
+    if (m) { ui.view = 'player'; ui.playerId = m[1]; return; }
+    ui.playerId = null;
     ui.view = VIEWS.includes(h) ? h : 'games';
   }
 
   /* ---------- events ---------- */
   window.addEventListener('hashchange', () => {
-    const prev = ui.view;
+    const prev = ui.view + ':' + (ui.playerId || '');
     routeFromHash();
     ui.confirm = null;
     ui.playerConfirm = null;
-    if (prev !== ui.view) window.scrollTo(0, 0);
+    if (prev !== ui.view + ':' + (ui.playerId || '')) window.scrollTo(0, 0);
     render();
   });
 
@@ -1375,6 +1718,11 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
       }
       case 'ask-delete-game': ui.confirm = id; updateGames(); focusPin(id); break;
       case 'ask-delete-player': ui.playerConfirm = id; updateRating(); focusPin(id); break;
+      case 'open-player':
+        // The whole rating row opens the profile, except the delete confirmation inside it and the nick link itself.
+        if (e.target.closest('.confirm, a')) break;
+        location.hash = '#p-' + id;
+        break;
       case 'rating-sort':
         ui.ratingSort = ['profit', 'points'].includes(t.dataset.sort) ? t.dataset.sort : 'won';
         try { localStorage.setItem(SORT_KEY, ui.ratingSort); } catch (e) { /* storage blocked */ }
@@ -1416,9 +1764,23 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
         }
         t.setAttribute('aria-pressed', String(i < 0));
         $('#g-error').textContent = '';
-        renderBuyins(); renderTotals(); renderPlaces(); renderKnockouts();
+        renderBuyins(); renderTotals(); renderPlaces(); renderKnockouts(); renderHands();
         break;
       }
+      case 'hand-add': {
+        const msg = $('#g-hand-msg');
+        if (!form.handBy || !form.handId) { msg.textContent = 'Выберите игрока и комбинацию.'; break; }
+        form.hands.push({ player: form.handBy, hand: form.handId });
+        form.handBy = '';
+        form.handId = '';
+        msg.textContent = '';
+        renderHands();
+        break;
+      }
+      case 'hand-remove':
+        form.hands.splice(Number(t.dataset.index), 1);
+        renderHands();
+        break;
       case 'ko-add': {
         const msg = $('#g-ko-msg');
         if (!form.koBy || !form.koOut) { msg.textContent = 'Выберите, кто выбил и кого.'; break; }
@@ -1512,6 +1874,9 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
       if (el.dataset.ko === 'by') form.koBy = el.value; else form.koOut = el.value;
       $('#g-ko-msg').textContent = '';
       renderKnockouts();
+    } else if (el.dataset && el.dataset.hand) {
+      if (el.dataset.hand === 'player') form.handBy = el.value; else form.handId = el.value;
+      $('#g-hand-msg').textContent = '';
     }
   });
 
