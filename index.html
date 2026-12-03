@@ -246,6 +246,12 @@ main { padding-block: 20px calc(var(--nav-h) + 48px + env(safe-area-inset-bottom
 .banner { padding: 11px 14px; border-radius: 12px; background: var(--red-soft); font-size: 14px; margin: 0 0 14px; }
 .banner.info { background: var(--felt-soft); }
 .list-head { display: flex; justify-content: space-between; gap: 12px; padding: 0 14px 8px; font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-2); }
+/* Season picker and champion line */
+.season-row { margin: 0 0 8px; }
+.season-row .select { font-weight: 600; }
+.season-champ { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--gold); border-radius: 12px; background: color-mix(in srgb, var(--gold) 14%, var(--surface)); font-size: 15px; }
+.season-champ .nick-link { font-weight: 700; }
+.champ-crown { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--gold); color: var(--on-medal); font-size: 15px; }
 /* Rating order switch */
 .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; margin: 0 0 16px; background: var(--surface-2); border-radius: 12px; }
 .seg-btn { appearance: none; height: 38px; border: 0; border-radius: 9px; background: transparent; color: var(--ink-2); font: 600 14px/1 var(--font-body); cursor: pointer; }
@@ -696,6 +702,7 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
     { id: 'rock', group: 'style', title: 'Скала', desc: 'Выиграть без докупов' },
     { id: 'phoenix', group: 'style', title: 'Феникс', desc: 'Попасть в призы после двух и более докупов' },
     { id: 'sponsor', group: 'style', title: 'Спонсор вечера', desc: 'Внести в игре больше всех' },
+    { id: 'champion', group: 'win', tier: 'legendary', title: 'Чемпион сезона', desc: 'Занять 1-е место по очкам за сезон (весна, лето, осень или зима)' },
     { id: 'hand-quads', group: 'hand', title: 'Каре', desc: 'Собрать каре' },
     { id: 'hand-straightflush', group: 'hand', title: 'Стрит-флеш', desc: 'Собрать стрит-флеш' },
     { id: 'hand-royal', group: 'hand', tier: 'legendary', title: 'Королевская удача', desc: 'Собрать флеш-рояль' },
@@ -728,6 +735,46 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
   const MAX_NICK = 24;
   const MONTHS_GEN = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
   const MONTHS_SHORT = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+
+  /* ---------- seasons ---------- */
+  // Seasons follow the time of year: spring (Mar-May), summer (Jun-Aug), autumn (Sep-Nov), winter (Dec-Feb).
+  // Keys sort in time order: "2027-1" spring, "-2" summer, "-3" autumn, "-4" winter that starts in December
+  // of that year. The club began in November 2026, so everything before December 2026 joins the first winter.
+  // The rating shows one season or all time; the most rating points in a finished season earns "Чемпион сезона".
+  const FIRST_SEASON_START = '2026-12-01';
+  const FIRST_SEASON = '2026-4';
+  const SEASON_NAMES = { 1: 'Весна', 2: 'Лето', 3: 'Осень', 4: 'Зима' };
+  function seasonKey(date) {
+    const m = /^(\d{4})-(\d{2})/.exec(date || '');
+    if (!m) return '';
+    if (String(date) < FIRST_SEASON_START) return FIRST_SEASON;
+    const y = +m[1];
+    const mon = +m[2];
+    if (mon <= 2) return (y - 1) + '-4'; // January and February finish the winter that began last December
+    if (mon === 12) return y + '-4';
+    return y + '-' + (mon <= 5 ? 1 : mon <= 8 ? 2 : 3);
+  }
+  function seasonLabel(key) {
+    const y = +key.slice(0, 4);
+    const q = +key.slice(5);
+    return q === 4 ? 'Зима ' + y + '–' + String(y + 1).slice(2) : SEASON_NAMES[q] + ' ' + y;
+  }
+  const currentSeason = () => seasonKey(todayISO());
+  function seasonEnd(key) {
+    const y = +key.slice(0, 4);
+    const q = +key.slice(5);
+    if (q === 4) return (y + 1) + '-02-' + String(new Date(y + 1, 2, 0).getDate()).padStart(2, '0');
+    return y + ({ 1: '-05-31', 2: '-08-31', 3: '-11-30' })[q];
+  }
+  const seasonGames = (key) => (key === 'all' ? state.games : state.games.filter((g) => seasonKey(g.date) === key));
+  function seasonChampions() {
+    const cur = currentSeason();
+    const keys = [...new Set(state.games.map((g) => seasonKey(g.date)).filter(Boolean))].filter((k) => k < cur).sort();
+    return keys.map((key) => {
+      const top = pointsOrder(playerStats(seasonGames(key)))[0];
+      return top && top.s.played > 0 ? { key, id: top.p.id, points: top.s.points, date: seasonEnd(key) } : null;
+    }).filter(Boolean);
+  }
   const LS_KEY = 'poker-journal-v1';
   const VIEWS = ['games', 'rating', 'new'];
 
@@ -737,14 +784,43 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
 
   /* ---------- state ---------- */
   const state = { mode: 'loading', loading: true, players: [], games: [], canWrite: true, note: '' };
-  const ui = { view: 'games', expanded: new Set(), highlight: null, confirm: null, playerConfirm: null, ratingSort: 'won' };
+  const ui = { view: 'games', expanded: new Set(), highlight: null, confirm: null, playerConfirm: null, ratingSort: 'won', season: 'current' };
   // The chosen rating order is remembered on this device only.
   const SORT_KEY = 'aa-rating-sort';
   try {
     const saved = localStorage.getItem(SORT_KEY);
     if (saved === 'profit' || saved === 'points') ui.ratingSort = saved;
   } catch (e) { /* storage blocked */ }
-  let form = freshForm();
+  // The unsaved new-game form is kept on this device, so closing the tab in the middle of a game loses nothing.
+  const DRAFT_KEY = 'aa-new-game-draft';
+  let draftRestored = false;
+  let draftTimer = 0;
+  function loadDraft() {
+    try {
+      const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
+      if (d && typeof d === 'object' && Array.isArray(d.participants) && d.participants.length) {
+        draftRestored = true;
+        const arr = (v) => (Array.isArray(v) ? v : []);
+        return {
+          ...freshForm(), ...d,
+          variant: VARIANTS[d.variant] ? d.variant : VARIANT_ORDER[0],
+          buyIns: d.buyIns && typeof d.buyIns === 'object' ? d.buyIns : {},
+          places: arr(d.places), knockouts: arr(d.knockouts), hands: arr(d.hands),
+        };
+      }
+    } catch (e) { /* storage blocked or broken draft: start clean */ }
+    return freshForm();
+  }
+  function writeDraft() {
+    clearTimeout(draftTimer);
+    try {
+      if (form.participants.length) localStorage.setItem(DRAFT_KEY, JSON.stringify(form));
+      else localStorage.removeItem(DRAFT_KEY);
+    } catch (e) { /* storage blocked */ }
+  }
+  function saveDraft() { clearTimeout(draftTimer); draftTimer = setTimeout(writeDraft, 250); }
+  function clearDraft() { clearTimeout(draftTimer); try { localStorage.removeItem(DRAFT_KEY); } catch (e) { /* storage blocked */ } }
+  let form = loadDraft();
   let playerById = new Map();
   let db = null; // claude.ai database (published version)
   let fb = null; // Firebase Firestore (self-hosted version)
@@ -832,9 +908,9 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
       (b.number || 0) - (a.number || 0) ||
       (b.createdAt || 0) - (a.createdAt || 0));
   }
-  function playerStats() {
+  function playerStats(games = state.games) {
     const stats = new Map(state.players.map((p) => [p.id, { played: 0, places: [0, 0, 0], won: 0, paid: 0, points: 0 }]));
-    for (const g of state.games) {
+    for (const g of games) {
       const gp = gamePoints(g).total;
       for (const id in gp) { const s = stats.get(id); if (s) s.points += gp[id]; }
       const even = g.playersCount > 0 ? (g.pot || 0) / g.playersCount : 0;
@@ -907,6 +983,7 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
       }
       for (const a of ACHIEVEMENTS) if (a.goal && c[a.stat] >= a.goal) mark(a.id, date);
     }
+    for (const ch of seasonChampions()) if (ch.id === id) mark('champion', ch.date);
     return ACHIEVEMENTS.map((a) => ({ ...a, earned: a.id in got, date: got[a.id] || '', current: a.goal ? Math.min(c[a.stat] || 0, a.goal) : 0 }));
   }
   // Everything the profile page shows about one player, game by game.
@@ -1271,6 +1348,7 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
   function mountRating() {
     return '<div class="view-head"><h1 class="view-title">Рейтинг</h1><span class="summary" id="rating-summary"></span></div>' +
       '<div id="rating-note"></div>' +
+      '<div class="season-row"><label class="sr-only" for="r-season">Сезон</label><select class="select" id="r-season"></select></div>' +
       '<div class="seg" role="group" aria-label="Сортировка рейтинга">' +
       '<button type="button" class="seg-btn" data-action="rating-sort" data-sort="points">Очки</button>' +
       '<button type="button" class="seg-btn" data-action="rating-sort" data-sort="won">Призовые</button>' +
@@ -1292,10 +1370,36 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
         '<div class="row writer"><a class="btn primary" href="#new">Записать игру</a></div></div>';
       return;
     }
-    const stats = playerStats();
+    // Season picker: every month that has games, the current month (even if empty yet) and all time.
+    const cur = currentSeason();
+    const season = ui.season === 'current' ? cur : ui.season;
+    const keys = [...new Set([cur, ...state.games.map((g) => seasonKey(g.date)).filter(Boolean)])].sort().reverse();
+    $('#r-season').innerHTML = keys.map((k) => '<option value="' + k + '"' + (k === season ? ' selected' : '') + '>' +
+      'Сезон: ' + seasonLabel(k) + (k === cur ? ' · идёт' : '') + '</option>').join('') +
+      '<option value="all"' + (season === 'all' ? ' selected' : '') + '>За всё время</option>';
+    const games = seasonGames(season);
+    const stats = playerStats(games);
     const mode = ui.ratingSort;
     const byProfit = mode === 'profit';
     const byPoints = mode === 'points';
+    if (season !== 'all') {
+      const played = state.players.filter((p) => stats.get(p.id).played > 0).length;
+      $('#rating-summary').textContent = games.length + ' ' + plural(games.length, 'игра', 'игры', 'игр') + ' · ' + played + ' ' + plural(played, 'игрок', 'игрока', 'игроков');
+      if (!games.length) {
+        list.innerHTML = '<div class="empty"><h2>В этом сезоне ещё не было игр</h2><p>Рейтинг сезона начнёт заполняться с первой игры ' +
+          'этого сезона' + '.</p><div class="row writer"><a class="btn primary" href="#new">Записать игру</a></div></div>';
+        return;
+      }
+    }
+    // A finished season names its champion: the most rating points that month.
+    let champ = '';
+    if (season !== 'all' && season < cur) {
+      const top = pointsOrder(stats)[0];
+      if (top && top.s.played) {
+        champ = '<p class="season-champ"><span class="champ-crown" aria-hidden="true">♛︎</span><span>Чемпион сезона: ' +
+          '<a class="nick-link" href="#p-' + esc(top.p.id) + '">' + esc(top.p.name) + '</a> · ' + fmtPoints(top.s.points) + '</span></p>';
+      }
+    }
     const profit = (s) => Math.round(s.won - s.paid);
     const measure = {
       points: (a, b) => b.points - a.points || b.won - a.won,
@@ -1304,9 +1408,10 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
     }[mode] || ((a, b) => b.won - a.won);
     // Players with no games always go last; then the chosen measure, then games played, then name.
     const rows = state.players.map((p) => ({ p, s: stats.get(p.id) }))
+      .filter((r) => season === 'all' || r.s.played > 0) // a season lists only those who played in it
       .sort((a, b) => (b.s.played > 0) - (a.s.played > 0) || measure(a.s, b.s) || b.s.played - a.s.played || byName(a.p, b.p));
     const head = byPoints ? 'Очки' : byProfit ? 'Профит · призовые' : 'Призовые · профит';
-    list.innerHTML = '<div class="list-head"><span>Игрок</span><span>' + head + '</span></div>' +
+    list.innerHTML = champ + '<div class="list-head"><span>Игрок</span><span>' + head + '</span></div>' +
       '<ul class="players' + (byProfit ? ' by-profit' : '') + (byPoints ? ' by-points' : '') + '">' + rows.map(({ p, s }, i) => {
       const canDelete = state.canWrite && s.played === 0 && !(s.places[0] + s.places[1] + s.places[2]);
       const bal = s.won - s.paid;
@@ -1349,6 +1454,7 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
     const s = stats.get(p.id);
     const pr = playerProfile(p.id);
     const rank = pointsOrder(stats).findIndex((r) => r.p.id === p.id) + 1;
+    const seasonRank = pointsOrder(playerStats(seasonGames(currentSeason()))).filter((r) => r.s.played > 0).findIndex((r) => r.p.id === p.id) + 1;
     const profit = Math.round(s.won - s.paid);
     const first = pr.games.length ? pr.games[pr.games.length - 1].g.date : null;
     const tile = (label, value, cls) => '<div class="stat' + (cls ? ' ' + cls : '') + '"><dt>' + label + '</dt><dd>' + value + '</dd></div>';
@@ -1356,7 +1462,7 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
 
     let h = back + '<div class="profile-head"><h1 class="view-title">' + esc(p.name) + '</h1>' +
       '<p class="profile-sub">' + (s.played
-        ? rank + '-е место в рейтинге · ' + s.played + ' ' + plural(s.played, 'игра', 'игры', 'игр') + (first ? ' · играет с ' + esc(fmtDateLong(first)) : '')
+        ? rank + '-е место в рейтинге' + (seasonRank ? ' · ' + seasonRank + '-е в сезоне' : '') + ' · ' + s.played + ' ' + plural(s.played, 'игра', 'игры', 'игр') + (first ? ' · играет с ' + esc(fmtDateLong(first)) : '')
         : 'Пока не сыграл ни одной игры') + '</p></div>';
     h += '<dl class="stat-grid">' +
       tile('Очки рейтинга', moneyFmt.format(s.points), 'main') +
@@ -1430,6 +1536,7 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
     return '<form id="game-form" class="form" autocomplete="off" novalidate>' +
       '<div class="view-head" style="margin:0"><h1 class="view-title">Новая игра</h1><button class="btn ghost" type="button" data-action="reset-form">Очистить</button></div>' +
       '<div id="new-note"></div>' +
+      (draftRestored ? (draftRestored = false, '<p class="banner info">Восстановлен незаконченный черновик игры. Чтобы начать заново, нажмите «Очистить».</p>') : '') +
       '<section class="field" role="radiogroup" aria-labelledby="l-variant"><h2 class="label" id="l-variant">Вариация</h2><div class="variants">' + variants + '</div></section>' +
       '<section class="field"><label class="label" for="g-date">Дата</label><input class="input" type="date" id="g-date" value="' + esc(form.date) + '"></section>' +
       '<section class="field" role="group" aria-labelledby="l-players"><h2 class="label" id="l-players">Участники и взносы</h2>' +
@@ -1472,6 +1579,8 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
     if (!$('#game-form')) return;
     $('#new-note').innerHTML = noteHTML();
     renderChips();
+    // Until the players arrive, the lists below would drop every selected player from a restored draft.
+    if (state.loading) return;
     renderBuyins();
     renderTotals();
     renderPlaces();
@@ -1632,6 +1741,7 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
       ui.expanded.add(id);
       ui.highlight = id;
       form = freshForm();
+      clearDraft();
       toast('Игра «' + body.number + ' ' + v.short + '» сохранена');
       setTimeout(() => { if (ui.highlight === id) ui.highlight = null; }, 2600);
       location.hash = '#games';
@@ -1804,7 +1914,7 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
         break;
       }
       case 'quick-add': quickAdd(); break;
-      case 'reset-form': form = freshForm(); $('#view').dataset.mounted = ''; render(); break;
+      case 'reset-form': form = freshForm(); clearDraft(); $('#view').dataset.mounted = ''; render(); break;
     }
   });
 
@@ -1814,6 +1924,7 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
     if (!id) return;
     if (!form.participants.includes(id)) form.participants.push(id);
     if (!(buyInOf(id) > 0)) form.buyIns[id] = String(ENTRY_BUYIN);
+    saveDraft();
     if ($('#game-form')) { updateNew(); input.focus(); }
   }
 
@@ -1863,6 +1974,9 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
     const el = e.target;
     if (el.id === 'g-date') {
       form.date = el.value;
+    } else if (el.id === 'r-season') {
+      ui.season = el.value === currentSeason() ? 'current' : el.value;
+      updateRating();
     } else if (el.name === 'variant') {
       form.variant = el.value;
       updateNew();
@@ -1878,6 +1992,14 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
       if (el.dataset.hand === 'player') form.handBy = el.value; else form.handId = el.value;
       $('#g-hand-msg').textContent = '';
     }
+  });
+
+  // Any tap or edit inside the new-game form updates the draft; leaving the page writes it at once.
+  ['click', 'input', 'change'].forEach((type) => document.addEventListener(type, (e) => {
+    if (e.target.closest && e.target.closest('#game-form')) saveDraft();
+  }));
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden' && $('#game-form')) writeDraft();
   });
 
   init();
