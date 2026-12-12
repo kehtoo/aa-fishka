@@ -528,6 +528,20 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
   background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
 }
 .buyin-row .nick { font-weight: 600; }
+.regular-buyin { grid-template-columns: minmax(0, 1fr) minmax(56px, 96px) 36px auto; }
+.regular-buyin .ko-plus { width: 36px; height: 36px; }
+.regular-buyin output { min-width: 46px; text-align: right; white-space: nowrap; padding-right: 4px; }
+.regular-result { grid-template-columns: minmax(0, 1fr) 96px; }
+.regular-buyin .nick, .regular-result .nick { overflow-wrap: anywhere; }
+.totals.regular-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.transfer-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.transfer-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 8px; overflow-wrap: anywhere; }
+.transfer-list .amt { white-space: nowrap; }
+#g-regular-section[hidden], #g-place-section[hidden], #g-pool[hidden], #g-transfers[hidden] { display: none; }
+@media (max-width: 380px) {
+  .regular-game-table th, .regular-game-table td { padding-left: 6px; }
+  .regular-game-table td { font-size: 13px; }
+}
 .buyin-input { position: relative; }
 .buyin-input .input { height: 40px; padding: 0 24px 0 8px; text-align: right; font: 700 16px/1 var(--font-num); }
 .buyin-input .cur { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); font-size: 14px; line-height: 0; pointer-events: none; }
@@ -636,7 +650,14 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
       desc: 'Банк делят три призёра: 1 место — 70%, 2 место — 20%, 3 место — 10%.',
       payouts: [0.7, 0.2, 0.1],
     },
-    // Test variants: rename or remove freely.
+    regular: {
+      id: 'regular',
+      title: 'Обычный',
+      short: 'Обычка',
+      desc: 'Запишите взносы и остатки игроков, чтобы рассчитать переводы.',
+      payouts: [],
+    },
+    // Retained for games recorded before the regular format replaced it in the form.
     t503020: {
       id: 't503020',
       title: 'Турнир 50/30/20',
@@ -653,7 +674,8 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
       minPlayers: 2,
     },
   };
-  const VARIANT_ORDER = ['t702010', 't503020', 'wta'];
+  const VARIANT_ORDER = ['t702010', 'regular', 'wta'];
+  const isRegular = (game) => game.variant === 'regular';
 
   /* ---------- rating points ---------- */
   // Each game has a pool of rating points that grows with the pot (entries and rebuys), split between
@@ -803,8 +825,11 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
         const arr = (v) => (Array.isArray(v) ? v : []);
         return {
           ...freshForm(), ...d,
-          variant: VARIANTS[d.variant] ? d.variant : VARIANT_ORDER[0],
+          variant: VARIANT_ORDER.includes(d.variant) ? d.variant : VARIANT_ORDER[0],
           buyIns: d.buyIns && typeof d.buyIns === 'object' ? d.buyIns : {},
+          regularBuyIns: d.regularBuyIns && typeof d.regularBuyIns === 'object' ? d.regularBuyIns : {},
+          pendingBuyIns: d.pendingBuyIns && typeof d.pendingBuyIns === 'object' ? d.pendingBuyIns : {},
+          closing: d.closing && typeof d.closing === 'object' ? d.closing : {},
           places: arr(d.places), knockouts: arr(d.knockouts), hands: arr(d.hands),
         };
       }
@@ -821,12 +846,13 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
   function saveDraft() { clearTimeout(draftTimer); draftTimer = setTimeout(writeDraft, 250); }
   function clearDraft() { clearTimeout(draftTimer); try { localStorage.removeItem(DRAFT_KEY); } catch (e) { /* storage blocked */ } }
   let form = loadDraft();
+  let regularPreview = null;
   let playerById = new Map();
   let db = null; // claude.ai database (published version)
   let fb = null; // Firebase Firestore (self-hosted version)
 
   function freshForm() {
-    return { variant: VARIANT_ORDER[0], date: todayISO(), participants: [], buyIns: {}, places: [], knockouts: [], koBy: '', koOut: '', hands: [], handBy: '', handId: '' };
+    return { variant: VARIANT_ORDER[0], date: todayISO(), participants: [], buyIns: {}, regularBuyIns: {}, pendingBuyIns: {}, closing: {}, places: [], knockouts: [], koBy: '', koOut: '', hands: [], handBy: '', handId: '' };
   }
 
   /* ---------- helpers ---------- */
@@ -881,11 +907,12 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
   // rules above recounts all games. Places that were not recorded score no pool points.
   function gamePoints(g) {
     const players = g.playersCount || (g.participants || []).length;
-    const { pool, pts } = placePoints(g.pot, players);
+    const regular = isRegular(g);
+    const { pool, pts } = regular ? { pool: 0, pts: [] } : placePoints(g.pot, players);
     const total = {};
     const add = (id, n) => { if (id) total[id] = (total[id] || 0) + n; };
     (g.places || []).slice(0, pts.length).forEach((id, i) => add(id, pts[i]));
-    (g.participants || []).forEach((id) => add(id, POINTS.participation));
+    if (!regular) (g.participants || []).forEach((id) => add(id, POINTS.participation));
     (g.knockouts || []).forEach((k) => add(k && k.by, POINTS.knockout));
     (g.hands || []).forEach((x) => { const hd = x && handById(x.hand); if (hd) add(x.player, hd.points); });
     return { pool, total };
@@ -909,7 +936,7 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
       (b.createdAt || 0) - (a.createdAt || 0));
   }
   function playerStats(games = state.games) {
-    const stats = new Map(state.players.map((p) => [p.id, { played: 0, places: [0, 0, 0], won: 0, paid: 0, points: 0 }]));
+    const stats = new Map(state.players.map((p) => [p.id, { played: 0, places: [0, 0, 0], won: 0, paid: 0, returned: 0, points: 0 }]));
     for (const g of games) {
       const gp = gamePoints(g).total;
       for (const id in gp) { const s = stats.get(id); if (s) s.points += gp[id]; }
@@ -917,7 +944,10 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
       const own = g.buyIns || null;
       for (const id of g.participants || []) {
         const s = stats.get(id);
-        if (s) { s.played++; s.paid += own && typeof own[id] === 'number' ? own[id] : even; }
+        if (!s) continue;
+        s.played++;
+        s.paid += own && typeof own[id] === 'number' ? own[id] : even;
+        if (isRegular(g)) s.returned += g.closing?.[id] || 0;
       }
       (g.places || []).forEach((id, i) => {
         const s = stats.get(id);
@@ -928,6 +958,7 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
     }
     return stats;
   }
+  const netResult = (stats) => stats.won + stats.returned - stats.paid;
   // Rating order used by the "points" view and by the profile's rating position.
   function pointsOrder(stats) {
     return state.players.map((p) => ({ p, s: stats.get(p.id) }))
@@ -944,7 +975,7 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
     const seenPlaces = new Set();
     const knockedMe = new Set();
     let streak = 0;
-    let paid = 0;
+    let net = 0;
     for (const x of [...pr.games].reverse()) {
       const g = x.g;
       const date = g.date;
@@ -952,7 +983,7 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
       const prizeCount = (g.prizes || g.payouts || []).length;
       if (x.place === 1) c.wins++;
       if (x.place && x.place <= 3) { seenPlaces.add(x.place); c.podium = seenPlaces.size; }
-      if (x.prize > 0) { c.itm++; streak++; c.bestStreak = Math.max(c.bestStreak, streak); } else streak = 0;
+      if (x.prize > 0) { c.itm++; streak++; c.bestStreak = Math.max(c.bestStreak, streak); } else if (!isRegular(g)) streak = 0;
       if (x.place && prizeCount && x.place === prizeCount + 1) mark('bubble', date);
       let koHere = 0;
       for (const k of g.knockouts || []) {
@@ -967,8 +998,8 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
       c.bestKoGame = Math.max(c.bestKoGame, koHere);
       c.bestPrize = Math.max(c.bestPrize, x.prize);
       c.won += x.prize;
-      paid += x.buyIn;
-      if (c.won - paid > 0) mark('plus', date);
+      net += x.profit;
+      if (net > 0) mark('plus', date);
       if (x.place === 1 && x.buyIn <= ENTRY_BUYIN) mark('rock', date);
       if (x.prize > 0 && x.buyIn >= ENTRY_BUYIN + 200) mark('phoenix', date);
       if (g.buyIns) {
@@ -1004,7 +1035,8 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
         if (k.by === id) { knockouts++; victims[k.out] = (victims[k.out] || 0) + 1; }
         if (k.out === id) { knockedOut++; hunters[k.by] = (hunters[k.by] || 0) + 1; }
       });
-      games.push({ g, place: idx >= 0 ? idx + 1 : null, buyIn, prize, points: gamePoints(g).total[id] || 0 });
+      const received = isRegular(g) ? g.closing?.[id] || 0 : prize;
+      games.push({ g, place: idx >= 0 ? idx + 1 : null, buyIn, prize, profit: received - buyIn, points: gamePoints(g).total[id] || 0 });
     }
     const top = (m) => Object.keys(m).reduce((best, k) => (!best || m[k] > best.n ? { id: k, n: m[k] } : best), null);
     return {
@@ -1267,6 +1299,7 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
   }
   function gameCardHTML(g) {
     const v = variantOf(g);
+    const regular = isRegular(g);
     const open = ui.expanded.has(g.id);
     const d = parseISO(g.date);
     const places = g.places || [];
@@ -1277,9 +1310,11 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
       '<span class="game-title">' + esc(gameName(g)) + '</span>' +
       '<span class="game-prize num">' + fmtMoney(g.pot) + '</span>' +
       ICON_CHEV +
-      '<span class="podium">' + places.slice(0, (g.payouts || v.payouts || []).length || 3).map((pid, i) =>
+      '<span class="podium">' + (regular
+        ? (g.playersCount || 0) + ' ' + plural(g.playersCount || 0, 'игрок', 'игрока', 'игроков')
+        : places.slice(0, (g.payouts || v.payouts || []).length || 3).map((pid, i) =>
         '<span class="pod"><span class="place sm p' + (i + 1) + '" aria-label="' + (i + 1) + ' место">' + (i + 1) + '</span>' +
-        '<span class="nick">' + esc(playerName(pid, g)) + '</span></span>').join('') + '</span>' +
+        '<span class="nick">' + esc(playerName(pid, g)) + '</span></span>').join('')) + '</span>' +
       '</button>';
     if (open) {
       const parts = (g.participants || []).map((id) => playerName(id, g)).sort((a, b) => a.localeCompare(b, 'ru'));
@@ -1293,14 +1328,16 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
         '<div><dt>Общий банк</dt><dd class="num">' + fmtMoney(g.pot) + '</dd></div>' +
         (buyIn != null && !g.buyIns ? '<div><dt>Взнос с игрока</dt><dd class="num">≈ ' + fmtMoney(buyIn) + '</dd></div>' : '') +
         '</dl>';
-      const payouts = g.payouts || v.payouts || [];
-      h += '<div><p class="sub-label">Призовые</p><div class="split" aria-hidden="true">' +
-        payouts.map((p, i) => '<span class="s' + (i + 1) + '" style="flex:' + p + '"></span>').join('') + '</div></div>';
-      h += '<ol class="payouts">' + places.slice(0, payouts.length).map((id, i) =>
-        '<li><span class="place p' + (i + 1) + '" aria-label="' + (i + 1) + ' место">' + (i + 1) + '</span>' +
-        '<span class="nick">' + esc(playerName(id, g)) + '</span>' +
-        '<span class="pct">' + Math.round((payouts[i] || 0) * 100) + '%</span>' +
-        '<span class="amt">' + fmtMoney(prizes[i]) + '</span></li>').join('') + '</ol>';
+      if (!regular) {
+        const payouts = g.payouts || v.payouts || [];
+        h += '<div><p class="sub-label">Призовые</p><div class="split" aria-hidden="true">' +
+          payouts.map((p, i) => '<span class="s' + (i + 1) + '" style="flex:' + p + '"></span>').join('') + '</div></div>';
+        h += '<ol class="payouts">' + places.slice(0, payouts.length).map((id, i) =>
+          '<li><span class="place p' + (i + 1) + '" aria-label="' + (i + 1) + ' место">' + (i + 1) + '</span>' +
+          '<span class="nick">' + esc(playerName(id, g)) + '</span>' +
+          '<span class="pct">' + Math.round((payouts[i] || 0) * 100) + '%</span>' +
+          '<span class="amt">' + fmtMoney(prizes[i]) + '</span></li>').join('') + '</ol>';
+      }
       // One table for everyone who played: place badge, buy-in and rating points. Recorded places come first
       // in place order (1, 2, 3, 4...), then the rest by points.
       const gp = gamePoints(g);
@@ -1310,14 +1347,19 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
         buyIn: g.buyIns && typeof g.buyIns[pid] === 'number' ? g.buyIns[pid] : null,
       })).sort((a, b) => rankOf(a) - rankOf(b) || b.n - a.n || a.name.localeCompare(b.name, 'ru'));
       h += '<div><p class="sub-label">Участники · ' + ptRows.length + (guests ? ' + ' + guests + ' без ника' : '') +
-        ' · пул очков ' + moneyFmt.format(gp.pool) + '</p>' +
-        '<table class="game-table"><thead><tr><th scope="col">Игрок</th><th scope="col">Взнос</th><th scope="col">Очки</th></tr></thead><tbody>' +
+        (regular ? '' : ' · пул очков ' + moneyFmt.format(gp.pool)) + '</p>' +
+        '<table class="game-table' + (regular ? ' regular-game-table' : '') + '"><thead><tr><th scope="col">Игрок</th><th scope="col">Взнос</th>' +
+        (regular ? '<th scope="col">Остаток</th>' : '') + '<th scope="col">Очки</th></tr></thead><tbody>' +
         ptRows.map((r) => '<tr><td>' +
           (r.place >= 0 && r.place < POINTS.shares.length ? '<span class="place sm p' + (r.place + 1) + '" aria-label="' + (r.place + 1) + ' место">' + (r.place + 1) + '</span> ' : '') +
           (playerById.has(r.pid) ? '<a class="nick-link" href="#p-' + esc(r.pid) + '">' + esc(r.name) + '</a>' : esc(r.name)) +
           '</td><td>' + (r.buyIn != null ? fmtMoney(r.buyIn) : '—') + '</td>' +
-          '<td class="pts-cell">' + moneyFmt.format(r.n) + '</td></tr>').join('') +
+          (regular ? '<td>' + fmtMoney(g.closing?.[r.pid] || 0) + '</td>' : '') +
+           '<td class="pts-cell">' + moneyFmt.format(r.n) + '</td></tr>').join('') +
         '</tbody></table></div>';
+      if (regular) {
+        h += '<div><p class="sub-label">Переводы</p>' + transfersHTML(g.transfers || [], g) + '</div>';
+      }
       const kos = (g.knockouts || []).filter((k) => k && k.by && k.out);
       if (kos.length) {
         h += '<div><p class="sub-label">Нокауты · ' + kos.length + '</p><ol class="ko-list static">' +
@@ -1400,7 +1442,7 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
           '<a class="nick-link" href="#p-' + esc(top.p.id) + '">' + esc(top.p.name) + '</a> · ' + fmtPoints(top.s.points) + '</span></p>';
       }
     }
-    const profit = (s) => Math.round(s.won - s.paid);
+    const profit = (s) => Math.round(netResult(s));
     const measure = {
       points: (a, b) => b.points - a.points || b.won - a.won,
       won: (a, b) => b.won - a.won || profit(b) - profit(a),
@@ -1414,7 +1456,7 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
     list.innerHTML = champ + '<div class="list-head"><span>Игрок</span><span>' + head + '</span></div>' +
       '<ul class="players' + (byProfit ? ' by-profit' : '') + (byPoints ? ' by-points' : '') + '">' + rows.map(({ p, s }, i) => {
       const canDelete = state.canWrite && s.played === 0 && !(s.places[0] + s.places[1] + s.places[2]);
-      const bal = s.won - s.paid;
+      const bal = netResult(s);
       let h = '<li class="player' + (canDelete ? ' can-delete' : '') + '" data-action="open-player" data-id="' + esc(p.id) + '">' +
         '<span class="rank">' + (i + 1) + '</span>' +
         '<div class="player-main"><a class="nick nick-link" href="#p-' + esc(p.id) + '">' + esc(p.name) + '</a>' +
@@ -1455,10 +1497,11 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
     const pr = playerProfile(p.id);
     const rank = pointsOrder(stats).findIndex((r) => r.p.id === p.id) + 1;
     const seasonRank = pointsOrder(playerStats(seasonGames(currentSeason()))).filter((r) => r.s.played > 0).findIndex((r) => r.p.id === p.id) + 1;
-    const profit = Math.round(s.won - s.paid);
+    const profit = Math.round(netResult(s));
     const first = pr.games.length ? pr.games[pr.games.length - 1].g.date : null;
     const tile = (label, value, cls) => '<div class="stat' + (cls ? ' ' + cls : '') + '"><dt>' + label + '</dt><dd>' + value + '</dd></div>';
-    const pct = s.played ? Math.round(pr.itm / s.played * 100) : 0;
+    const tournaments = pr.games.filter((x) => !isRegular(x.g)).length;
+    const pct = tournaments ? Math.round(pr.itm / tournaments * 100) : 0;
 
     let h = back + '<div class="profile-head"><h1 class="view-title">' + esc(p.name) + '</h1>' +
       '<p class="profile-sub">' + (s.played
@@ -1469,7 +1512,7 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
       tile('Профит', fmtSigned(profit), profit > 0 ? 'pos' : profit < 0 ? 'neg' : '') +
       tile('Призовые', fmtMoney(s.won)) +
       tile('Взносы', fmtMoney(s.paid)) +
-      tile('В призах', pr.itm + '<small>из ' + s.played + (s.played ? ' · ' + pct + '%' : '') + '</small>') +
+      tile('В призах', pr.itm + '<small>из ' + tournaments + (tournaments ? ' · ' + pct + '%' : '') + '</small>') +
       tile('Побед', String(s.places[0])) +
       tile('Нокауты', String(pr.knockouts)) +
       tile('Выбит', String(pr.knockedOut) + '<small>' + plural(pr.knockedOut, 'раз', 'раза', 'раз') + '</small>') +
@@ -1510,7 +1553,7 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
         '<table class="game-table"><thead><tr><th scope="col">Игра</th><th scope="col">Место</th><th scope="col">Профит</th><th scope="col">Очки</th></tr></thead><tbody>' +
         pr.games.map((x) => {
           const d = parseISO(x.g.date);
-          const gp = Math.round(x.prize - x.buyIn);
+          const gp = Math.round(x.profit);
           return '<tr><td>' + esc(gameName(x.g)) + ' <span class="muted">' + (d ? d.d + ' ' + MONTHS_SHORT[d.m] : '') + '</span></td>' +
             '<td>' + (x.place ? (x.place <= POINTS.shares.length ? '<span class="place sm p' + x.place + '">' + x.place + '</span>' : x.place) : '—') + '</td>' +
             '<td class="' + (gp > 0 ? 'pos' : gp < 0 ? 'neg' : '') + '">' + fmtSigned(gp) + '</td>' +
@@ -1530,7 +1573,7 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
       const v = VARIANTS[id];
       return '<label class="variant"><input type="radio" name="variant" value="' + v.id + '"' + (form.variant === v.id ? ' checked' : '') + '>' +
         '<span class="variant-card"><span class="variant-name">' + esc(v.title) + '</span>' +
-        '<span class="split" aria-hidden="true">' + v.payouts.map((p, i) => '<span class="s' + (i + 1) + '" style="flex:' + p + '"></span>').join('') + '</span>' +
+         (v.payouts.length ? '<span class="split" aria-hidden="true">' + v.payouts.map((p, i) => '<span class="s' + (i + 1) + '" style="flex:' + p + '"></span>').join('') + '</span>' : '') +
         '<span class="variant-desc">' + esc(v.desc) + '</span></span></label>';
     }).join('');
     return '<form id="game-form" class="form" autocomplete="off" novalidate>' +
@@ -1540,20 +1583,27 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
       '<section class="field" role="radiogroup" aria-labelledby="l-variant"><h2 class="label" id="l-variant">Вариация</h2><div class="variants">' + variants + '</div></section>' +
       '<section class="field"><label class="label" for="g-date">Дата</label><input class="input" type="date" id="g-date" value="' + esc(form.date) + '"></section>' +
       '<section class="field" role="group" aria-labelledby="l-players"><h2 class="label" id="l-players">Участники и взносы</h2>' +
-      '<p class="hint">Нажмите на ник, чтобы добавить игрока: ему сразу ставится вход ' + ENTRY_BUYIN + '. Кнопки +100 и +200 — одиночный и двойной докуп.</p>' +
+      '<p class="hint" id="g-tournament-buyin-hint">Нажмите на ник, чтобы добавить игрока: ему сразу ставится вход ' + ENTRY_BUYIN + '. Кнопки +100 и +200 — одиночный и двойной докуп.</p>' +
+       '<p class="hint" id="g-regular-buyin-hint" hidden>Выберите игроков. Введите сумму взноса и нажмите «+». Накопленная сумма появится справа.</p>' +
       '<div class="pchips" id="g-chips"></div>' +
       '<div class="quick-add"><label class="sr-only" for="g-new-player">Ник нового игрока</label>' +
       '<input class="input" id="g-new-player" maxlength="' + MAX_NICK + '" placeholder="Нет в списке? Новый ник" enterkeyhint="done" autocapitalize="off" spellcheck="false">' +
       '<button class="btn" type="button" data-action="quick-add">Добавить</button></div>' +
       '<p class="field-msg" id="g-new-msg" role="status" style="margin:0;min-height:0"></p>' +
       '<div class="buyins" id="g-buyins"></div>' +
-      '<div class="totals"><div><span class="label">Игроков</span><strong class="num" id="g-count">0</strong></div>' +
+      '<div class="totals" id="g-totals"><div><span class="label">Игроков</span><strong class="num" id="g-count">0</strong></div>' +
       '<div><span class="label">Банк</span><strong class="num" id="g-pot-total">—</strong></div>' +
-      '<div><span class="label">Пул очков</span><strong class="num" id="g-pool-total">—</strong></div></div></section>' +
-      '<section class="field" role="group" aria-labelledby="l-places"><h2 class="label" id="l-places">Места</h2>' +
+      '<div id="g-pool"><span class="label">Пул очков</span><strong class="num" id="g-pool-total">—</strong></div></div></section>' +
+      '<section class="field" id="g-place-section" role="group" aria-labelledby="l-places"><h2 class="label" id="l-places">Места</h2>' +
       '<p class="hint">Призовые места обязательны. Места до 6-го можно не заполнять, но они дают очки рейтинга. ' +
       'Каждому участнику ещё +' + POINTS.participation + ' очков за игру.</p>' +
       '<div class="places" id="g-places"></div></section>' +
+       '<section class="field" id="g-regular-section" role="group" aria-labelledby="l-results" hidden>' +
+       '<h2 class="label" id="l-results">Результаты игры</h2><p class="hint">Введите, сколько осталось у каждого игрока. Если ничего не осталось, укажите 0.</p>' +
+       '<div class="buyins" id="g-closing"></div>' +
+       '<button type="button" class="btn" data-action="calculate-transfers">Подсчитать итоги</button>' +
+       '<p class="form-error" id="g-calc-error" role="alert"></p>' +
+       '<div class="field" id="g-transfers" aria-live="polite" hidden></div></section>' +
       '<section class="field" role="group" aria-labelledby="l-ko"><h2 class="label" id="l-ko">Нокауты <span class="opt">необязательно</span></h2>' +
       '<p class="hint">За каждый нокаут выбивший получает +' + POINTS.knockout + ' очков.</p>' +
       '<div class="ko-add"><label class="sr-only" for="g-ko-by">Кто выбил</label><select class="select" id="g-ko-by" data-ko="by"></select>' +
@@ -1573,17 +1623,24 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
       '</form>';
   }
   const liveParticipants = () => form.participants.filter((id) => playerById.has(id));
-  const buyInOf = (id) => parsePot(form.buyIns[id]);
+  const buyInOf = (id) => parsePot((isRegular(form) ? form.regularBuyIns : form.buyIns)[id]);
   const formPot = () => liveParticipants().reduce((s, id) => s + buyInOf(id), 0);
   function updateNew() {
     if (!$('#game-form')) return;
     $('#new-note').innerHTML = noteHTML();
     renderChips();
+    const regular = isRegular(form);
+    $('#g-tournament-buyin-hint').hidden = regular;
+    $('#g-regular-buyin-hint').hidden = !regular;
+    $('#g-place-section').hidden = regular;
+    $('#g-regular-section').hidden = !regular;
+    $('#g-pool').hidden = regular;
+    $('#g-totals').classList.toggle('regular-totals', regular);
     // Until the players arrive, the lists below would drop every selected player from a restored draft.
     if (state.loading) return;
     renderBuyins();
     renderTotals();
-    renderPlaces();
+    renderResults();
     renderKnockouts();
     renderHands();
   }
@@ -1600,12 +1657,18 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
   function renderBuyins() {
     const box = $('#g-buyins');
     const live = liveParticipants();
-    const key = live.map((id) => id + ':' + playerName(id)).join('|');
+    const key = JSON.stringify([form.variant, live.map((id) => [id, playerName(id)])]);
     if (box.dataset.key === key) return;
     box.dataset.key = key;
     box.innerHTML = live.map((id) => {
       const name = esc(playerName(id));
       const pid = esc(id);
+      if (isRegular(form)) {
+        return '<div class="buyin-row regular-buyin"><span class="nick">' + name + '</span>' +
+          '<input class="input" id="rb-' + pid + '" data-pending-buyin="' + pid + '" inputmode="numeric" placeholder="Сумма" value="' + esc(form.pendingBuyIns[id] || '') + '" aria-label="Новый взнос: ' + name + '">' +
+          '<button type="button" class="btn add ko-plus" data-action="regular-buyin-add" data-id="' + pid + '" aria-label="Добавить взнос: ' + name + '">+</button>' +
+          '<output class="num" id="rt-' + pid + '" aria-label="Всего внесено: ' + name + '">' + fmtMoney(buyInOf(id)) + '</output></div>';
+      }
       return '<div class="buyin-row"><span class="nick">' + name + '</span>' +
         '<span class="buyin-input"><input class="input" id="bi-' + pid + '" data-buyin="' + pid + '" inputmode="numeric" autocomplete="off" placeholder="0" value="' + esc(form.buyIns[id] || '') + '" aria-label="Взнос: ' + name + '"><span class="cur">' + CURRENCY + '</span></span>' +
         '<button type="button" class="btn add" data-action="buyin-add" data-id="' + pid + '" data-amount="100" aria-label="Прибавить 100 к взносу: ' + name + '">+100</button>' +
@@ -1616,7 +1679,32 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
     const pot = formPot();
     $('#g-count').textContent = liveParticipants().length;
     $('#g-pot-total').innerHTML = pot > 0 ? fmtMoney(pot) : '—';
-    $('#g-pool-total').textContent = pot > 0 ? moneyFmt.format(placePoints(pot, 1).pool) : '—';
+    if (!isRegular(form)) $('#g-pool-total').textContent = pot > 0 ? moneyFmt.format(placePoints(pot, 1).pool) : '—';
+  }
+  function renderResults() {
+    if (!isRegular(form)) { renderPlaces(); return; }
+    const box = $('#g-closing');
+    const players = liveParticipants().map((id) => [id, playerName(id)]);
+    const key = JSON.stringify(players);
+    if (box.dataset.key !== key) {
+      box.dataset.key = key;
+      box.innerHTML = players.map(([id, name]) =>
+        '<label class="buyin-row regular-result"><span class="nick">' + esc(name) + '</span>' +
+        '<input class="input" data-closing="' + esc(id) + '" inputmode="numeric" placeholder="0" value="' + esc(form.closing[id] ?? '') + '" aria-label="Остаток: ' + esc(name) + '"></label>').join('');
+    }
+    const preview = $('#g-transfers');
+    if (regularPreview && regularPreview.signature !== regularSignature()) regularPreview = null;
+    preview.hidden = !regularPreview;
+    preview.innerHTML = regularPreview ? '<p class="sub-label">Переводы</p>' + transfersHTML(regularPreview.transfers) : '';
+  }
+  const regularSignature = () => JSON.stringify(liveParticipants().map((id) => [
+    id, buyInOf(id), form.closing[id], form.pendingBuyIns[id] || '',
+  ]));
+  function transfersHTML(transfers, game) {
+    if (!transfers.length) return '<p class="hint">Переводы не нужны.</p>';
+    return '<ul class="transfer-list">' + transfers.map(({ from, to, amount }) =>
+      '<li><span><strong>' + esc(playerName(from, game)) + '</strong> переводит <strong>' +
+      esc(playerName(to, game)) + '</strong></span><strong class="amt">' + fmtMoney(amount) + '</strong></li>').join('') + '</ul>';
   }
   // Prize places first (required), then further places up to the 6th (optional, they score rating points).
   function renderPlaces() {
@@ -1689,10 +1777,117 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
         '<button class="icon-btn" type="button" data-action="hand-remove" data-index="' + i + '" aria-label="Удалить комбинацию ' + (i + 1) + '">' + ICON_X + '</button></li>';
     }).join('');
   }
+  function validateRegular(pot, live) {
+    if (live.length < 2) return 'Выберите хотя бы двух игроков.';
+    if (live.some((id) => parsePot(form.pendingBuyIns[id]) > 0)) return 'Нажмите «+» рядом с введёнными взносами.';
+    const missingBuyIns = live.filter((id) => !buyInOf(id));
+    if (missingBuyIns.length) return 'Добавьте взнос для: ' + missingBuyIns.map((id) => playerName(id)).join(', ') + '.';
+    const missingClosing = live.filter((id) => !/^\d+$/.test(form.closing[id] ?? ''));
+    if (missingClosing.length) return 'Введите остаток для: ' + missingClosing.map((id) => playerName(id)).join(', ') + '.';
+    const total = live.reduce((sum, id) => sum + Number(form.closing[id]), 0);
+    if (total !== pot) {
+      const diff = moneyFmt.format(Math.abs(total - pot));
+      return 'Сумма остатков должна совпадать с банком. ' + (total < pot ? 'Не хватает ' : 'Лишняя сумма: ') + diff + '.';
+    }
+    return '';
+  }
+
+  function calculateTransfers(balances) {
+    const active = balances.filter((entry) => entry.balance !== 0);
+    const groups = [];
+    if (!active.length) return [];
+
+    // The fewest transfers come from splitting the balances into the most zero-sum groups.
+    // For larger tables use direct matching to keep the calculation responsive.
+    if (active.length <= 16) {
+      const size = 1 << active.length;
+      const sums = new Float64Array(size);
+      const scores = new Uint8Array(size);
+      const previous = new Uint32Array(size);
+      for (let mask = 1; mask < size; mask++) {
+        const first = mask & -mask;
+        sums[mask] = sums[mask ^ first] + active[31 - Math.clz32(first)].balance;
+        previous[mask] = mask ^ first;
+        for (let bits = mask ^ first; bits; bits &= bits - 1) {
+          const candidate = mask ^ (bits & -bits);
+          if (scores[candidate] > scores[previous[mask]]) previous[mask] = candidate;
+        }
+        scores[mask] = scores[previous[mask]] + (sums[mask] === 0 ? 1 : 0);
+      }
+      let group = [];
+      for (let mask = size - 1; mask; mask = previous[mask]) {
+        group.push(active[31 - Math.clz32(mask ^ previous[mask])]);
+        if (sums[previous[mask]] === 0) { groups.push(group); group = []; }
+      }
+    } else {
+      groups.push(active);
+    }
+    const transfers = [];
+    for (const group of groups) {
+      const debtors = group.filter((entry) => entry.balance < 0).sort((a, b) => a.balance - b.balance);
+      const creditors = group.filter((entry) => entry.balance > 0).sort((a, b) => b.balance - a.balance);
+      let debt = 0;
+      let credit = 0;
+      let owed = -debtors[0].balance;
+      let due = creditors[0].balance;
+      while (debt < debtors.length && credit < creditors.length) {
+        const amount = Math.min(owed, due);
+        transfers.push({ from: debtors[debt].id, to: creditors[credit].id, amount });
+        owed -= amount;
+        due -= amount;
+        if (!owed) owed = -(debtors[++debt]?.balance || 0);
+        if (!due) due = creditors[++credit]?.balance || 0;
+      }
+    }
+    return transfers;
+  }
+
+  function addRegularBuyIn(id) {
+    const input = document.getElementById('rb-' + id);
+    const amount = parsePot(form.pendingBuyIns[id]);
+    if (!amount) { input.focus(); return; }
+    const total = buyInOf(id) + amount;
+    if (total > 999999999) {
+      $('#g-error').textContent = 'Общий взнос игрока не может превышать 999 999 999.';
+      input.focus();
+      return;
+    }
+    form.regularBuyIns[id] = total;
+    delete form.pendingBuyIns[id];
+    input.value = '';
+    input.focus();
+    document.getElementById('rt-' + id).innerHTML = fmtMoney(total);
+    refreshRegularResults();
+    renderTotals();
+    saveDraft();
+  }
+
+  function refreshRegularResults() {
+    regularPreview = null;
+    $('#g-calc-error').textContent = '';
+    $('#g-error').textContent = '';
+    renderResults();
+  }
+
+  function previewRegularTransfers() {
+    const live = liveParticipants();
+    const problem = validateRegular(formPot(), live);
+    $('#g-calc-error').textContent = problem;
+    if (problem) return;
+    const balances = live.map((id) => ({ id, balance: Number(form.closing[id]) - buyInOf(id) }));
+    regularPreview = { signature: regularSignature(), transfers: calculateTransfers(balances) };
+    $('#g-error').textContent = '';
+    renderResults();
+  }
+
   function validateForm(v, pot) {
     const live = liveParticipants();
     if (!v) return 'Выберите вариацию игры.';
     if (!form.date) return 'Укажите дату игры.';
+    if (isRegular(form)) {
+      return validateRegular(pot, live) ||
+        (regularPreview?.signature === regularSignature() ? '' : 'Сначала нажмите «Подсчитать итоги».');
+    }
     const need = Math.max(v.minPlayers || 2, v.payouts.length);
     if (live.length < need) return 'Для варианта «' + v.title + '» отметьте минимум ' + need + ' ' + plural(need, 'участника', 'участника', 'участников') + '.';
     const missing = live.filter((id) => !(buyInOf(id) > 0)).map((id) => playerName(id));
@@ -1717,7 +1912,8 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
     const buyIns = {};
     live.forEach((id) => { names[id] = playerName(id); buyIns[id] = buyInOf(id); });
     const liveSet = new Set(live);
-    const places = form.places.slice();
+    const regular = isRegular(form);
+    const places = regular ? [] : form.places.slice();
     while (places.length > v.payouts.length && !places[places.length - 1]) places.pop(); // drop unfilled optional places at the end
     const body = {
       variant: v.id,
@@ -1728,7 +1924,11 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
       pot,
       buyIns,
       payouts: v.payouts.slice(),
-      prizes: splitPrizes(pot, v.payouts),
+      prizes: regular ? [] : splitPrizes(pot, v.payouts),
+      ...(regular ? {
+        closing: Object.fromEntries(live.map((id) => [id, Number(form.closing[id])])),
+        transfers: regularPreview.transfers,
+      } : {}),
       participants: live,
       places,
       knockouts: form.knockouts.filter((k) => liveSet.has(k.by) && liveSet.has(k.out)).map((k) => ({ by: k.by, out: k.out })),
@@ -1741,6 +1941,7 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
       ui.expanded.add(id);
       ui.highlight = id;
       form = freshForm();
+      regularPreview = null;
       clearDraft();
       toast('Игра «' + body.number + ' ' + v.short + '» сохранена');
       setTimeout(() => { if (ui.highlight === id) ui.highlight = null; }, 2600);
@@ -1870,11 +2071,13 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
         if (i >= 0) form.participants.splice(i, 1);
         else {
           form.participants.push(id);
-          if (!(buyInOf(id) > 0)) form.buyIns[id] = String(ENTRY_BUYIN);
+          if (!isRegular(form) && !(buyInOf(id) > 0)) form.buyIns[id] = String(ENTRY_BUYIN);
         }
         t.setAttribute('aria-pressed', String(i < 0));
         $('#g-error').textContent = '';
-        renderBuyins(); renderTotals(); renderPlaces(); renderKnockouts(); renderHands();
+        renderBuyins(); renderTotals();
+        if (isRegular(form)) refreshRegularResults(); else renderPlaces();
+        renderKnockouts(); renderHands();
         break;
       }
       case 'hand-add': {
@@ -1913,8 +2116,10 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
         renderTotals(); renderPlaces();
         break;
       }
+      case 'regular-buyin-add': addRegularBuyIn(id); break;
+      case 'calculate-transfers': previewRegularTransfers(); break;
       case 'quick-add': quickAdd(); break;
-      case 'reset-form': form = freshForm(); clearDraft(); $('#view').dataset.mounted = ''; render(); break;
+      case 'reset-form': form = freshForm(); regularPreview = null; clearDraft(); $('#view').dataset.mounted = ''; render(); break;
     }
   });
 
@@ -1923,9 +2128,13 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
     const id = await addPlayerFromInput(input, $('#g-new-msg'));
     if (!id) return;
     if (!form.participants.includes(id)) form.participants.push(id);
-    if (!(buyInOf(id) > 0)) form.buyIns[id] = String(ENTRY_BUYIN);
+    if (!isRegular(form) && !(buyInOf(id) > 0)) form.buyIns[id] = String(ENTRY_BUYIN);
     saveDraft();
-    if ($('#game-form')) { updateNew(); input.focus(); }
+    if ($('#game-form')) {
+      if (isRegular(form)) refreshRegularResults();
+      updateNew();
+      input.focus();
+    }
   }
 
   document.addEventListener('submit', (e) => {
@@ -1941,7 +2150,13 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
   document.addEventListener('touchmove', (e) => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && e.target.id === 'g-new-player') {
+    if (e.key === 'Enter' && e.target.dataset?.pendingBuyin) {
+      e.preventDefault();
+      addRegularBuyIn(e.target.dataset.pendingBuyin);
+    } else if (e.key === 'Enter' && e.target.dataset?.closing) {
+      e.preventDefault();
+      previewRegularTransfers();
+    } else if (e.key === 'Enter' && e.target.id === 'g-new-player') {
       e.preventDefault();
       quickAdd();
     } else if (e.key === 'Enter' && e.target.classList.contains('pin')) {
@@ -1953,7 +2168,13 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
 
   document.addEventListener('input', (e) => {
     const el = e.target;
-    if (el.dataset && el.dataset.buyin) {
+    if (el.dataset?.pendingBuyin || el.dataset?.closing) {
+      const digits = el.value.replace(/\D/g, '').slice(0, el.dataset.closing ? 11 : 9);
+      if (digits !== el.value) el.value = digits;
+      if (el.dataset.pendingBuyin) form.pendingBuyIns[el.dataset.pendingBuyin] = digits;
+      else form.closing[el.dataset.closing] = digits;
+      refreshRegularResults();
+    } else if (el.dataset && el.dataset.buyin) {
       const digits = el.value.replace(/\D/g, '').slice(0, 9);
       if (digits !== el.value) el.value = digits;
       form.buyIns[el.dataset.buyin] = digits;
@@ -1979,6 +2200,14 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
       updateRating();
     } else if (el.name === 'variant') {
       form.variant = el.value;
+      regularPreview = null;
+      $('#g-calc-error').textContent = '';
+      $('#g-error').textContent = '';
+      if (!isRegular(form)) {
+        for (const id of liveParticipants()) {
+          if (!Object.hasOwn(form.buyIns, id)) form.buyIns[id] = String(ENTRY_BUYIN);
+        }
+      }
       updateNew();
     } else if (el.dataset && el.dataset.place != null) {
       form.places[+el.dataset.place] = el.value;
