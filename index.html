@@ -533,11 +533,10 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
 .regular-buyin output { min-width: 46px; text-align: right; white-space: nowrap; padding-right: 4px; }
 .regular-result { grid-template-columns: minmax(0, 1fr) 96px; }
 .regular-buyin .nick, .regular-result .nick { overflow-wrap: anywhere; }
-.totals.regular-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .transfer-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .transfer-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 8px; overflow-wrap: anywhere; }
 .transfer-list .amt { white-space: nowrap; }
-#g-regular-section[hidden], #g-place-section[hidden], #g-pool[hidden], #g-transfers[hidden] { display: none; }
+#g-regular-section[hidden], #g-place-section[hidden], #g-transfers[hidden] { display: none; }
 @media (max-width: 380px) {
   .regular-game-table th, .regular-game-table td { padding-left: 6px; }
   .regular-game-table td { font-size: 13px; }
@@ -678,14 +677,16 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
   const isRegular = (game) => game.variant === 'regular';
 
   /* ---------- rating points ---------- */
-  // Each game has a pool of rating points that grows with the pot (entries and rebuys), split between
-  // places 1-6; on top of that every participant gets points for playing and every knockout scores.
+  // Tournaments split a pot-based pool across places 1–6. Regular games reward net profit.
   const POINTS = {
     perHundred: 150,                              // pool: 150 points for every 100 in the pot
     shares: [0.35, 0.22, 0.16, 0.12, 0.09, 0.06], // places 1..6
     knockout: 100,                                // to the player who knocked someone out
     participation: 50,                            // to everyone who played
+    regularPerPlayer: 90,
+    regularKnockout: 50,
   };
+  const knockoutPoints = (game) => isRegular(game) ? POINTS.regularKnockout : POINTS.knockout;
   const ENTRY_BUYIN = 200; // set automatically when a player is added to a game
   // Rare hands marked by hand when a game is recorded; each gives rating points to the player who made it.
   const HANDS = [
@@ -903,17 +904,45 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
     pts[0] += pool - pts.reduce((a, b) => a + b, 0);
     return { pool, pts };
   }
+  function distributeRegularPool(game, total) {
+    const participants = game.participants || [];
+    const winners = participants.map((id) => ({
+      id, profit: game.closing?.[id] - game.buyIns?.[id],
+    })).filter((player) => player.profit > 0);
+    if (!winners.length) return 0;
+
+    const pool = participants.length * POINTS.regularPerPlayer;
+    const profitSum = winners.reduce((sum, player) => sum + player.profit, 0);
+    let remaining = pool;
+    for (const player of winners) {
+      const weighted = pool * player.profit;
+      const points = Math.floor(weighted / profitSum);
+      total[player.id] += points;
+      remaining -= points;
+      player.remainder = weighted % profitSum;
+    }
+    // Equal remainders keep the original participant order.
+    winners.sort((a, b) => b.remainder - a.remainder);
+    for (let i = 0; i < remaining; i++) total[winners[i].id]++;
+    return pool;
+  }
+
   // Rating points every player earned in one game, worked out from the saved game, so a change of the
   // rules above recounts all games. Places that were not recorded score no pool points.
   function gamePoints(g) {
-    const players = g.playersCount || (g.participants || []).length;
-    const regular = isRegular(g);
-    const { pool, pts } = regular ? { pool: 0, pts: [] } : placePoints(g.pot, players);
     const total = {};
     const add = (id, n) => { if (id) total[id] = (total[id] || 0) + n; };
-    (g.places || []).slice(0, pts.length).forEach((id, i) => add(id, pts[i]));
-    if (!regular) (g.participants || []).forEach((id) => add(id, POINTS.participation));
-    (g.knockouts || []).forEach((k) => add(k && k.by, POINTS.knockout));
+    const participants = g.participants || [];
+    participants.forEach((id) => add(id, POINTS.participation));
+    let pool;
+    if (isRegular(g)) {
+      pool = distributeRegularPool(g, total);
+    } else {
+      const places = placePoints(g.pot, g.playersCount || participants.length);
+      pool = places.pool;
+      (g.places || []).slice(0, places.pts.length).forEach((id, i) => add(id, places.pts[i]));
+    }
+    (g.knockouts || []).forEach((k) => add(k && k.by, knockoutPoints(g)));
     (g.hands || []).forEach((x) => { const hd = x && handById(x.hand); if (hd) add(x.player, hd.points); });
     return { pool, total };
   }
@@ -1347,7 +1376,7 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
         buyIn: g.buyIns && typeof g.buyIns[pid] === 'number' ? g.buyIns[pid] : null,
       })).sort((a, b) => rankOf(a) - rankOf(b) || b.n - a.n || a.name.localeCompare(b.name, 'ru'));
       h += '<div><p class="sub-label">Участники · ' + ptRows.length + (guests ? ' + ' + guests + ' без ника' : '') +
-        (regular ? '' : ' · пул очков ' + moneyFmt.format(gp.pool)) + '</p>' +
+        ' · пул очков ' + moneyFmt.format(gp.pool) + '</p>' +
         '<table class="game-table' + (regular ? ' regular-game-table' : '') + '"><thead><tr><th scope="col">Игрок</th><th scope="col">Взнос</th>' +
         (regular ? '<th scope="col">Остаток</th>' : '') + '<th scope="col">Очки</th></tr></thead><tbody>' +
         ptRows.map((r) => '<tr><td>' +
@@ -1591,9 +1620,10 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
       '<button class="btn" type="button" data-action="quick-add">Добавить</button></div>' +
       '<p class="field-msg" id="g-new-msg" role="status" style="margin:0;min-height:0"></p>' +
       '<div class="buyins" id="g-buyins"></div>' +
-      '<div class="totals" id="g-totals"><div><span class="label">Игроков</span><strong class="num" id="g-count">0</strong></div>' +
+       '<div class="totals"><div><span class="label">Игроков</span><strong class="num" id="g-count">0</strong></div>' +
       '<div><span class="label">Банк</span><strong class="num" id="g-pot-total">—</strong></div>' +
-      '<div id="g-pool"><span class="label">Пул очков</span><strong class="num" id="g-pool-total">—</strong></div></div></section>' +
+       '<div><span class="label">Пул очков</span><strong class="num" id="g-pool-total">—</strong></div></div>' +
+       '<p class="hint" id="g-regular-points" hidden>Каждому +' + POINTS.participation + ' очков за участие. В пул идёт по ' + POINTS.regularPerPlayer + ' очков за игрока. Его делят пропорционально чистой прибыли. Если все вышли в ноль, пул не распределяется.</p></section>' +
       '<section class="field" id="g-place-section" role="group" aria-labelledby="l-places"><h2 class="label" id="l-places">Места</h2>' +
       '<p class="hint">Призовые места обязательны. Места до 6-го можно не заполнять, но они дают очки рейтинга. ' +
       'Каждому участнику ещё +' + POINTS.participation + ' очков за игру.</p>' +
@@ -1605,7 +1635,7 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
        '<p class="form-error" id="g-calc-error" role="alert"></p>' +
        '<div class="field" id="g-transfers" aria-live="polite" hidden></div></section>' +
       '<section class="field" role="group" aria-labelledby="l-ko"><h2 class="label" id="l-ko">Нокауты <span class="opt">необязательно</span></h2>' +
-      '<p class="hint">За каждый нокаут выбивший получает +' + POINTS.knockout + ' очков.</p>' +
+       '<p class="hint">За каждый нокаут выбивший получает +<span id="g-ko-points">' + knockoutPoints(form) + '</span> очков.</p>' +
       '<div class="ko-add"><label class="sr-only" for="g-ko-by">Кто выбил</label><select class="select" id="g-ko-by" data-ko="by"></select>' +
       '<label class="sr-only" for="g-ko-out">Кого выбил</label><select class="select" id="g-ko-out" data-ko="out"></select>' +
       '<button type="button" class="btn add ko-plus" data-action="ko-add" aria-label="Добавить нокаут">+</button></div>' +
@@ -1634,8 +1664,8 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
     $('#g-regular-buyin-hint').hidden = !regular;
     $('#g-place-section').hidden = regular;
     $('#g-regular-section').hidden = !regular;
-    $('#g-pool').hidden = regular;
-    $('#g-totals').classList.toggle('regular-totals', regular);
+    $('#g-regular-points').hidden = !regular;
+    $('#g-ko-points').textContent = knockoutPoints(form);
     // Until the players arrive, the lists below would drop every selected player from a restored draft.
     if (state.loading) return;
     renderBuyins();
@@ -1677,9 +1707,11 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin
   }
   function renderTotals() {
     const pot = formPot();
-    $('#g-count').textContent = liveParticipants().length;
+    const count = liveParticipants().length;
+    $('#g-count').textContent = count;
     $('#g-pot-total').innerHTML = pot > 0 ? fmtMoney(pot) : '—';
-    if (!isRegular(form)) $('#g-pool-total').textContent = pot > 0 ? moneyFmt.format(placePoints(pot, 1).pool) : '—';
+    const pool = isRegular(form) ? count * POINTS.regularPerPlayer : placePoints(pot, 1).pool;
+    $('#g-pool-total').textContent = pool > 0 ? moneyFmt.format(pool) : '—';
   }
   function renderResults() {
     if (!isRegular(form)) { renderPlaces(); return; }
